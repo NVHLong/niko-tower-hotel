@@ -1,0 +1,634 @@
+.building-explorer {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  opacity: 1;
+  transition: opacity var(--duration-transition) var(--ease-cinematic);
+}
+
+.building-explorer[data-transitioning='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.building-explorer__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.building-explorer__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.building-explorer__eyebrow {
+  margin: 0;
+  font-size: var(--text-eyebrow);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-gold-champagne);
+}
+
+.building-explorer__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  color: var(--color-text-primary);
+}
+
+.building-explorer__subtitle {
+  margin: 0;
+  max-width: 36rem;
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+/* Split Architectural Layout (7/12 Stage + 5/12 Synchronized Floor Selector) */
+.building-explorer__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.9fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* Locked 16:9 2.5D Building Stage */
+.building-stage-frame {
+  width: 100%;
+  border: 1px solid var(--color-gold-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--color-bg-obsidian);
+}
+
+.building-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg-obsidian);
+  transform: scale(1) translate3d(0, 0, 0);
+  transition: transform var(--duration-transition) var(--ease-cinematic);
+  will-change: transform;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.building-stage[data-transitioning='true'] {
+  transform: scale(1.07) translate3d(0, 0, 0);
+}
+
+/* Pixel-locked scene wrapper: keeps exterior photo and SVG polygons aligned with 0px drift */
+.building-stage__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.012)
+    translate3d(
+      calc(var(--parallax-x, 0px) * -0.5),
+      calc(var(--parallax-y, 0px) * -0.5),
+      0
+    );
+  transition: transform 280ms var(--ease-architectural);
+  will-change: transform;
+}
+
+.building-stage__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+/* Fallback Backdrop (used only when backgroundImageSrc is null) */
+.building-stage__prototype-backdrop {
+  position: absolute;
+  inset: -12px;
+  background: radial-gradient(
+      ellipse 56% 62% at 54% 46%,
+      rgba(201, 169, 110, 0.14) 0%,
+      rgba(24, 29, 41, 0.55) 45%,
+      var(--color-bg-obsidian) 78%
+    ),
+    linear-gradient(180deg, #0b0e16 0%, #090b10 100%);
+}
+
+.building-stage__ambient-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 54% 18%,
+    rgba(232, 210, 166, 0.12) 0%,
+    rgba(9, 11, 16, 0) 42%
+  );
+}
+
+.building-stage__horizon-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(201, 169, 110, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 169, 110, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(circle at 52% 52%, black 22%, transparent 74%);
+  -webkit-mask-image: radial-gradient(
+    circle at 52% 52%,
+    black 22%,
+    transparent 74%
+  );
+}
+
+.building-stage__asset-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-bg-twilight);
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  letter-spacing: 0.04em;
+}
+
+.building-stage__asset-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-gold-champagne);
+  flex-shrink: 0;
+}
+
+.building-stage__svg {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Floor Band Interactive States — Integrated Architectural Champagne Lighting */
+.building-band {
+  outline: none;
+}
+
+.building-band[data-status='available'] {
+  cursor: pointer;
+}
+
+.building-band[data-status='coming-soon'] {
+  cursor: not-allowed;
+}
+
+.building-band__polygon {
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill var(--duration-ui) var(--ease-architectural),
+    stroke var(--duration-ui) var(--ease-architectural),
+    stroke-width var(--duration-micro) var(--ease-architectural),
+    opacity var(--duration-ui) var(--ease-architectural);
+}
+
+.building-band__slab-edge {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke var(--duration-ui) var(--ease-architectural),
+    stroke-width var(--duration-micro) var(--ease-architectural),
+    opacity var(--duration-ui) var(--ease-architectural),
+    filter var(--duration-ui) var(--ease-architectural);
+}
+
+/* Coming-soon bands: ultra-subtle architectural contour, unobtrusive over nocturnal render */
+.building-band[data-status='coming-soon'] .building-band__polygon {
+  fill: rgba(9, 11, 16, 0.04);
+  stroke: rgba(201, 169, 110, 0.14);
+  stroke-width: 0.75;
+}
+
+.building-band[data-status='coming-soon'] .building-band__slab-edge {
+  stroke: rgba(201, 169, 110, 0.22);
+  stroke-width: 0.9;
+  opacity: 0.55;
+}
+
+/* Available band default state: crisp slab-edge hairline + minimal warm glow (no opaque yellow wash) */
+.building-band[data-status='available'] .building-band__polygon--primary-facade {
+  fill: rgba(201, 169, 110, 0.06);
+  stroke: rgba(232, 210, 166, 0.34);
+  stroke-width: 1;
+}
+
+.building-band[data-status='available'] .building-band__polygon--right-facade {
+  fill: rgba(201, 169, 110, 0.04);
+  stroke: rgba(232, 210, 166, 0.26);
+  stroke-width: 0.9;
+}
+
+.building-band[data-status='available'] .building-band__slab-edge {
+  stroke: url(#slab-edge-champagne);
+  stroke-width: 1.75;
+  opacity: 0.88;
+  filter: drop-shadow(0 0 3px rgba(232, 210, 166, 0.45));
+}
+
+/* Hover state: warm architectural facade illumination + glowing champagne slab edges */
+.building-band[data-status='available'][data-hovered='true']
+  .building-band__polygon--primary-facade {
+  fill: url(#facade-warm-primary);
+  stroke: rgba(232, 210, 166, 0.58);
+  stroke-width: 1.15;
+}
+
+.building-band[data-status='available'][data-hovered='true']
+  .building-band__polygon--right-facade {
+  fill: url(#facade-warm-right);
+  stroke: rgba(232, 210, 166, 0.44);
+  stroke-width: 1;
+}
+
+.building-band[data-status='available'][data-hovered='true']
+  .building-band__slab-edge {
+  stroke: var(--color-gold-glow);
+  stroke-width: 2.35;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(232, 210, 166, 0.78));
+}
+
+/* Selected state: sustained luminous glow during directional zoom transition */
+.building-band[data-status='available'][data-selected='true']
+  .building-band__polygon--primary-facade {
+  fill: url(#facade-selected-primary);
+  stroke: rgba(245, 230, 196, 0.72);
+  stroke-width: 1.25;
+}
+
+.building-band[data-status='available'][data-selected='true']
+  .building-band__polygon--right-facade {
+  fill: url(#facade-selected-right);
+  stroke: rgba(245, 230, 196, 0.56);
+  stroke-width: 1.1;
+}
+
+.building-band[data-status='available'][data-selected='true']
+  .building-band__slab-edge {
+  stroke: var(--color-hotspot-selected-stroke);
+  stroke-width: 2.75;
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(245, 230, 196, 0.9));
+}
+
+/* Keyboard focus state on floor group */
+.building-band[data-status='available']:focus-visible
+  .building-band__polygon--primary-facade {
+  fill: url(#facade-warm-primary);
+  stroke: var(--color-text-primary);
+  stroke-width: 1.4;
+}
+
+.building-band[data-status='available']:focus-visible
+  .building-band__polygon--right-facade {
+  fill: url(#facade-warm-right);
+  stroke: var(--color-text-primary);
+  stroke-width: 1.2;
+}
+
+.building-band[data-status='available']:focus-visible
+  .building-band__slab-edge {
+  stroke: var(--color-text-primary);
+  stroke-width: 2.75;
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(245, 240, 230, 0.9));
+}
+
+/* Integrated Highlight dimming: subtly recede non-active floors when a floor is hovered, focused, or selected */
+.building-bands[data-has-active='true']
+  .building-band[data-dimmed='true']
+  .building-band__polygon {
+  fill: rgba(9, 11, 16, 0.38);
+  stroke: rgba(150, 145, 135, 0.1);
+}
+
+.building-bands[data-has-active='true']
+  .building-band[data-dimmed='true']
+  .building-band__slab-edge {
+  opacity: 0.22;
+  filter: none;
+}
+
+.building-bands[data-has-active='true']
+  .building-band[data-dimmed='true']
+  .building-band__callout {
+  opacity: 0.42;
+}
+
+/* Callout Labels inside SVG */
+.building-band__callout {
+  transition: opacity var(--duration-ui) var(--ease-architectural);
+}
+
+.building-band__leader {
+  stroke: rgba(201, 169, 110, 0.32);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.building-band__dot {
+  fill: rgba(201, 169, 110, 0.55);
+}
+
+.building-band__code-label {
+  fill: rgba(214, 208, 198, 0.72);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  paint-order: stroke;
+  stroke: rgba(9, 11, 16, 0.85);
+  stroke-width: 3px;
+}
+
+.building-band__cat-label {
+  fill: rgba(176, 170, 160, 0.78);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 400;
+  paint-order: stroke;
+  stroke: rgba(9, 11, 16, 0.85);
+  stroke-width: 3px;
+}
+
+.building-band[data-status='available'] .building-band__leader {
+  stroke: var(--color-gold-champagne);
+  stroke-width: 1.5;
+}
+
+.building-band[data-status='available'] .building-band__dot {
+  fill: var(--color-gold-glow);
+}
+
+.building-band[data-status='available'] .building-band__code-label {
+  fill: var(--color-gold-glow);
+}
+
+.building-band[data-status='available'] .building-band__cat-label {
+  fill: var(--color-text-primary);
+}
+
+/* Synchronized Master Floor Selector Rail */
+.building-selector {
+  background-color: var(--color-bg-twilight);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.building-selector__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.building-selector__eyebrow {
+  font-size: var(--text-eyebrow);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold-champagne);
+}
+
+.building-selector__count {
+  font-size: var(--text-caption);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.building-selector__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.building-selector__item {
+  appearance: none;
+  width: 100%;
+  min-width: 44px;
+  min-height: 54px;
+  padding: var(--space-3);
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font-family: var(--font-sans);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-micro) var(--ease-architectural),
+    border-color var(--duration-micro) var(--ease-architectural),
+    color var(--duration-micro) var(--ease-architectural);
+}
+
+.building-selector__item:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background-color: rgba(24, 29, 41, 0.45);
+}
+
+.building-selector__item[data-status='available'] {
+  border-color: var(--color-gold-border);
+  background-color: rgba(201, 169, 110, 0.08);
+}
+
+.building-selector__item[data-status='available'][data-hovered='true'] {
+  border-color: var(--color-gold-glow);
+  background-color: rgba(201, 169, 110, 0.18);
+}
+
+.building-selector__item[data-status='available'][data-selected='true'] {
+  border-color: var(--color-gold-glow);
+  background-color: rgba(201, 169, 110, 0.24);
+  box-shadow: inset 2px 0 0 var(--color-gold-champagne);
+}
+
+.building-selector__item-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.building-selector__code {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold-champagne);
+}
+
+.building-selector__item:disabled .building-selector__code {
+  color: var(--color-text-tertiary);
+}
+
+.building-selector__badge {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.building-selector__badge--available {
+  background-color: var(--color-gold-champagne);
+  color: var(--color-text-on-gold);
+}
+
+.building-selector__badge--coming-soon {
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-tertiary);
+}
+
+.building-selector__category {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+}
+
+.building-selector__item:disabled .building-selector__category {
+  color: var(--color-text-secondary);
+}
+
+.building-selector__cue {
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}
+
+.building-selector__item[data-status='available'] .building-selector__cue {
+  color: var(--color-text-secondary);
+}
+
+.building-selector__note {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+}
+
+/* Responsive Breakpoints: Tablet & Mobile */
+@media (max-width: 1023px) {
+  .building-explorer__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .building-explorer__subtitle {
+    text-align: left;
+  }
+
+  .building-explorer__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .building-stage__asset-badge {
+    font-size: 0.625rem;
+    padding: 4px var(--space-2);
+  }
+
+  .building-selector__item {
+    min-height: 58px;
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* Touch-First Devices including Tablet Landscape (1024px+): zero hover dependency & >= 44px touch targets */
+@media (hover: none), (pointer: coarse) {
+  .building-stage__scene {
+    transform: none;
+    transition: none;
+  }
+
+  .building-band[data-status='available'] .building-band__polygon--primary-facade {
+    fill: url(#facade-warm-primary);
+    stroke: rgba(232, 210, 166, 0.52);
+  }
+
+  .building-band[data-status='available'] .building-band__polygon--right-facade {
+    fill: url(#facade-warm-right);
+    stroke: rgba(232, 210, 166, 0.38);
+  }
+
+  .building-band[data-status='available'] .building-band__slab-edge {
+    stroke-width: 2.25;
+    opacity: 1;
+    filter: drop-shadow(0 0 5px rgba(232, 210, 166, 0.68));
+  }
+
+  .building-selector__item {
+    min-width: 44px;
+    min-height: 56px;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .building-selector__item[data-status='available']:active {
+    border-color: var(--color-gold-glow);
+    background-color: rgba(201, 169, 110, 0.24);
+  }
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  .building-explorer {
+    transition: opacity 120ms linear;
+  }
+
+  .building-stage,
+  .building-stage[data-transitioning='true'],
+  .building-stage__scene,
+  .building-stage__image,
+  .building-stage__prototype-backdrop,
+  .building-stage__svg {
+    transform: none;
+    transition: none;
+  }
+
+  .building-band__polygon,
+  .building-band__slab-edge,
+  .building-band__callout,
+  .building-selector__item {
+    transition: none;
+  }
+}

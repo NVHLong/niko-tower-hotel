@@ -1,0 +1,78 @@
+:root {
+  /* Dark Cinematic & Architectural Surfaces */
+  --color-bg-obsidian: #090b10;
+  --color-bg-twilight: #11151e;
+  --color-bg-elevated: #181d29;
+  --color-surface-glass: rgba(17, 21, 30, 0.78);
+  --color-border-subtle: #242b3a;
+
+  /* Champagne Gold Accent System */
+  --color-gold-glow: #e8d2a6;
+  --color-gold-champagne: #c9a96e;
+  --color-gold-antique: #9b7c45;
+  --color-gold-halo: rgba(201, 169, 110, 0.16);
+  --color-gold-border: rgba(201, 169, 110, 0.38);
+
+  /* Hotspot State Fills & Strokes */
+  --color-hotspot-default-fill: rgba(201, 169, 110, 0.04);
+  --color-hotspot-default-stroke: rgba(201, 169, 110, 0.38);
+  --color-hotspot-hover-fill: rgba(232, 210, 166, 0.18);
+  --color-hotspot-hover-stroke: #e8d2a6;
+  --color-hotspot-selected-fill: rgba(201, 169, 110, 0.3);
+  --color-hotspot-selected-stroke: #f5e6c4;
+  --color-hotspot-selected-hover-fill: rgba(232, 210, 166, 0.36);
+  --color-hotspot-disabled-fill: rgba(150, 145, 135, 0.06);
+  --color-hotspot-disabled-stroke: rgba(150, 145, 135, 0.28);
+
+  /* Typography & Ink on Dark Surfaces */
+  --color-text-primary: #f5f1e8;
+  --color-text-secondary: #bdb6a8;
+  --color-text-tertiary: #969187;
+  --color-text-on-gold: #111318;
+
+  /* Font Families */
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+
+  /* Type Scale */
+  --text-h1: clamp(1.625rem, 2.4vw, 2.375rem);
+  --text-h2: clamp(1.25rem, 1.8vw, 1.625rem);
+  --text-body: 0.9375rem;
+  --text-eyebrow: 0.75rem;
+  --text-ui: 0.8125rem;
+  --text-caption: 0.75rem;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-pill: 9999px;
+
+  /* Motion Tokens */
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-architectural: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-micro: 180ms;
+  --duration-ui: 300ms;
+  --duration-crossfade: 340ms;
+  --duration-transition: 420ms;
+
+  /* Layout */
+  --container-max: 1200px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-micro: 0.01ms;
+    --duration-ui: 0.01ms;
+    --duration-crossfade: 120ms;
+    --duration-transition: 120ms;
+  }
+}
