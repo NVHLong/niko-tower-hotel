@@ -29,6 +29,10 @@ interface TooltipState {
   readonly y: number
 }
 
+// ADJUST AMBIENT ANCHOR IF NEEDED (percentage coordinates in 1600x900 exterior scene)
+const PERGOLA_GLOW_ANCHOR = { left: '52.5%', top: '14.5%' } as const
+const LOBBY_GLOW_ANCHOR = { left: '52.8%', top: '79.5%' } as const
+
 export function SpatialHeroExplorer({
   config,
   floorRegistry,
@@ -57,7 +61,13 @@ export function SpatialHeroExplorer({
   const [reservationSent, setReservationSent] = useState(false)
 
   const windowRef = useRef<HTMLElement | null>(null)
+  const tiltRef = useRef<HTMLDivElement | null>(null)
   const anchorRefs = useRef<Record<string, SVGCircleElement | null>>({})
+
+  // Perspective Depth Tilt rAF lerp state (zero React re-renders per mouse move)
+  const tiltTargetRef = useRef({ tiltX: 0, tiltY: 0, panX: 0, panY: 0 })
+  const tiltCurrentRef = useRef({ tiltX: 0, tiltY: 0, panX: 0, panY: 0 })
+  const tiltRafRef = useRef<number | null>(null)
 
   const isFloorOpen =
     viewState === 'floor_open' || viewState === 'zone_detail'
@@ -76,8 +86,109 @@ export function SpatialHeroExplorer({
     hoveredMasterId ?? focusedMasterId ?? (isFloorOpen ? selectedFloorId : null)
   const hasActiveBand = highlightedMasterId !== null
 
+  const highlightedBand =
+    config.bands.find((b) => b.masterFloorId === highlightedMasterId) ?? null
+  const highlightedIndex = highlightedBand
+    ? config.bands.findIndex((b) => b.id === highlightedBand.id)
+    : -1
+
   const originX = (activeBand.anchor.x / config.viewBoxWidth) * 100
   const originY = (activeBand.anchor.y / config.viewBoxHeight) * 100
+
+  const startTiltLoop = useCallback(() => {
+    if (tiltRafRef.current !== null) return
+
+    const step = () => {
+      const node = tiltRef.current
+      if (!node) {
+        tiltRafRef.current = null
+        return
+      }
+
+      const curr = tiltCurrentRef.current
+      const target = tiltTargetRef.current
+      const ease = 0.09
+
+      curr.tiltX += (target.tiltX - curr.tiltX) * ease
+      curr.tiltY += (target.tiltY - curr.tiltY) * ease
+      curr.panX += (target.panX - curr.panX) * ease
+      curr.panY += (target.panY - curr.panY) * ease
+
+      node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
+      node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
+      node.style.setProperty('--pan-x', `${curr.panX.toFixed(2)}px`)
+      node.style.setProperty('--pan-y', `${curr.panY.toFixed(2)}px`)
+
+      const settled =
+        Math.abs(target.tiltX - curr.tiltX) < 0.002 &&
+        Math.abs(target.tiltY - curr.tiltY) < 0.002 &&
+        Math.abs(target.panX - curr.panX) < 0.02 &&
+        Math.abs(target.panY - curr.panY) < 0.02
+
+      if (settled) {
+        curr.tiltX = target.tiltX
+        curr.tiltY = target.tiltY
+        curr.panX = target.panX
+        curr.panY = target.panY
+        node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
+        node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
+        node.style.setProperty('--pan-x', `${curr.panX.toFixed(2)}px`)
+        node.style.setProperty('--pan-y', `${curr.panY.toFixed(2)}px`)
+        tiltRafRef.current = null
+        return
+      }
+
+      tiltRafRef.current = window.requestAnimationFrame(step)
+    }
+
+    tiltRafRef.current = window.requestAnimationFrame(step)
+  }, [])
+
+  // Smoothly return tilt to neutral 0deg whenever entering floor_open / zone_detail / booking_drawer
+  useEffect(() => {
+    if (viewState !== 'hero') {
+      tiltTargetRef.current = { tiltX: 0, tiltY: 0, panX: 0, panY: 0 }
+      startTiltLoop()
+    }
+  }, [viewState, startTiltLoop])
+
+  useEffect(() => {
+    return () => {
+      if (tiltRafRef.current !== null) {
+        window.cancelAnimationFrame(tiltRafRef.current)
+      }
+    }
+  }, [])
+
+  const handleHeroPointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (viewState !== 'hero' || event.pointerType === 'touch') return
+    if (
+      typeof window === 'undefined' ||
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) return
+
+    const normX = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+    const normY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+
+    tiltTargetRef.current = {
+      tiltX: -normY * 1.15,
+      tiltY: normX * 1.15,
+      panX: -normX * 7,
+      panY: -normY * 5,
+    }
+    startTiltLoop()
+  }
+
+  const handleHeroPointerLeave = () => {
+    tiltTargetRef.current = { tiltX: 0, tiltY: 0, panX: 0, panY: 0 }
+    startTiltLoop()
+  }
 
   // Measure SVG hairline connector between active floor band right edge and floating window left edge (>1024px)
   const updateConnector = useCallback(() => {
@@ -108,10 +219,7 @@ export function SpatialHeroExplorer({
     const x1 = anchorRect.left + anchorRect.width / 2
     const y1 = anchorRect.top + anchorRect.height / 2
     const x2 = winRect.left
-    const y2 = Math.min(
-      Math.max(y1, winRect.top + 64),
-      winRect.bottom - 64,
-    )
+    const y2 = Math.min(Math.max(y1, winRect.top + 64), winRect.bottom - 64)
     const midX = x1 + (x2 - x1) * 0.45
 
     if (x2 > x1 + 12) {
@@ -220,6 +328,8 @@ export function SpatialHeroExplorer({
       className="spatial-hero"
       data-view-state={viewState}
       aria-label="NIKO Tower Spatial Explorer"
+      onPointerMove={handleHeroPointerMove}
+      onPointerLeave={handleHeroPointerLeave}
     >
       {/* Minimalist Floating Top Bar */}
       <header className="spatial-topbar">
@@ -282,7 +392,7 @@ export function SpatialHeroExplorer({
         </nav>
       </header>
 
-      {/* Layer 1 Zoom Stage: Exterior WebP + 10 Calibrated SVG Polygons */}
+      {/* Layer 1 Zoom Stage: Exterior WebP + Ambient Atmosphere + 10 Calibrated SVG Polygons */}
       <div
         className="tower-stage"
         data-floor-open={isFloorOpen ? 'true' : 'false'}
@@ -290,125 +400,301 @@ export function SpatialHeroExplorer({
           transformOrigin: `${originX.toFixed(2)}% ${originY.toFixed(2)}%`,
         }}
       >
-        <div className="tower-stage__scene">
-          {config.backgroundImageSrc ? (
-            <img
-              className="tower-stage__image"
-              src={config.backgroundImageSrc}
-              alt={config.backgroundImageAlt}
-              width={config.viewBoxWidth}
-              height={config.viewBoxHeight}
-              fetchPriority="high"
-              decoding="async"
-              draggable={false}
-            />
-          ) : null}
+        <div ref={tiltRef} className="tower-stage__tilt">
+          <div className="tower-stage__scene">
+            {/*
+              FUTURE 2.5D PARALLAX HOOK:
+              Replace this single <img> with a 2-layer stack (`exterior-city-bg.webp` + `exterior-tower-cutout.webp`)
+              inside `.tower-stage__media-layers` for split-depth parallax without altering the 10 SVG polygons below.
+            */}
+            <div className="tower-stage__media-layers">
+              {config.backgroundImageSrc ? (
+                <img
+                  className="tower-stage__image"
+                  src={config.backgroundImageSrc}
+                  alt={config.backgroundImageAlt}
+                  width={config.viewBoxWidth}
+                  height={config.viewBoxHeight}
+                  fetchPriority="high"
+                  decoding="async"
+                  draggable={false}
+                />
+              ) : null}
+            </div>
 
-          <div className="tower-stage__vignette" aria-hidden="true" />
+            {/* Ambient Architectural Atmosphere: slow mist + pergola & lobby light breathing */}
+            <div className="tower-atmosphere" aria-hidden="true">
+              <span className="tower-atmosphere__mist tower-atmosphere__mist--upper" />
+              <span className="tower-atmosphere__mist tower-atmosphere__mist--mid" />
+              <span
+                className="tower-atmosphere__glow tower-atmosphere__glow--pergola"
+                style={PERGOLA_GLOW_ANCHOR}
+              />
+              <span
+                className="tower-atmosphere__glow tower-atmosphere__glow--lobby"
+                style={LOBBY_GLOW_ANCHOR}
+              />
+            </div>
 
-          <svg
-            className="tower-stage__svg"
-            viewBox={`0 0 ${config.viewBoxWidth} ${config.viewBoxHeight}`}
-            preserveAspectRatio="xMidYMid meet"
-            role="group"
-            aria-label="NIKO Tower interactive floor levels"
-            onPointerLeave={() => {
-              setHoveredMasterId(null)
-              setTooltip(null)
-            }}
-          >
-            <g
-              className="tower-bands"
-              data-has-active={hasActiveBand ? 'true' : 'false'}
+            <div className="tower-stage__vignette" aria-hidden="true" />
+
+            <svg
+              className="tower-stage__svg"
+              viewBox={`0 0 ${config.viewBoxWidth} ${config.viewBoxHeight}`}
+              preserveAspectRatio="xMidYMid meet"
+              role="group"
+              aria-label="NIKO Tower interactive floor levels"
+              onPointerLeave={() => {
+                setHoveredMasterId(null)
+                setTooltip(null)
+              }}
             >
-              {config.bands.map((band) => {
-                const isAvailable = band.status === 'available'
-                const isSelected =
-                  isFloorOpen && selectedFloorId === band.masterFloorId
-                const isHovered = hoveredMasterId === band.masterFloorId
-                const isFocused = focusedMasterId === band.masterFloorId
-                const isActive = isSelected || isHovered || isFocused
-                const isDimmed = hasActiveBand && !isActive
+              <defs>
+                {/* Warm interior architectural light bloom strongest at the curved corner seam (x=859) */}
+                <linearGradient
+                  id="interior-bloom-primary"
+                  x1="100%"
+                  y1="48%"
+                  x2="0%"
+                  y2="52%"
+                >
+                  <stop offset="0%" stopColor="#FFF0D1" stopOpacity="0.62" />
+                  <stop offset="36%" stopColor="#E5CEA1" stopOpacity="0.42" />
+                  <stop offset="72%" stopColor="#C9A96E" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#9B743B" stopOpacity="0.06" />
+                </linearGradient>
 
-                return (
-                  <g
-                    key={band.id}
-                    className="tower-band"
-                    data-floor-id={band.floorId}
-                    data-master-id={band.masterFloorId}
-                    data-status={band.status}
-                    data-active={isActive ? 'true' : 'false'}
-                    data-selected={isSelected ? 'true' : 'false'}
-                    data-dimmed={isDimmed ? 'true' : 'false'}
-                    role="button"
-                    tabIndex={isAvailable ? 0 : -1}
-                    aria-label={band.ariaLabel}
-                    aria-pressed={isSelected}
-                    aria-disabled={isAvailable ? undefined : 'true'}
-                    onPointerEnter={(event) => {
-                      if (event.pointerType === 'touch') return
-                      setHoveredMasterId(band.masterFloorId)
-                      handleBandPointerMove(event, band)
-                    }}
-                    onPointerMove={(event) =>
-                      handleBandPointerMove(event, band)
-                    }
-                    onPointerLeave={(event) => {
-                      if (event.pointerType === 'touch') return
-                      setHoveredMasterId((curr) =>
-                        curr === band.masterFloorId ? null : curr,
-                      )
-                      setTooltip((curr) =>
-                        curr?.band.id === band.id ? null : curr,
-                      )
-                    }}
-                    onFocus={() => setFocusedMasterId(band.masterFloorId)}
-                    onBlur={() =>
-                      setFocusedMasterId((curr) =>
-                        curr === band.masterFloorId ? null : curr,
-                      )
-                    }
-                    onClick={() => handleBandClick(band)}
-                    onKeyDown={(event) => handleBandKeyDown(event, band)}
-                  >
-                    {band.polygons.map((poly) => (
-                      <polygon
-                        key={`${band.id}-${poly.role}`}
-                        className={`tower-band__polygon tower-band__polygon--${poly.role}`}
-                        points={poly.points}
-                      />
-                    ))}
+                <linearGradient
+                  id="interior-bloom-right"
+                  x1="0%"
+                  y1="45%"
+                  x2="100%"
+                  y2="55%"
+                >
+                  <stop offset="0%" stopColor="#F5DFB5" stopOpacity="0.54" />
+                  <stop offset="42%" stopColor="#C9A96E" stopOpacity="0.28" />
+                  <stop offset="80%" stopColor="#9B743B" stopOpacity="0.12" />
+                  <stop offset="100%" stopColor="#9B743B" stopOpacity="0.03" />
+                </linearGradient>
 
-                    <polyline
-                      className="tower-band__slab"
-                      points={band.topSlabLine}
-                      pointerEvents="none"
-                    />
-                    <polyline
-                      className="tower-band__slab"
-                      points={band.bottomSlabLine}
-                      pointerEvents="none"
-                    />
+                <linearGradient
+                  id="slab-bloom-stroke"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="0%"
+                >
+                  <stop offset="0%" stopColor="#9B743B" stopOpacity="0.25" />
+                  <stop offset="44%" stopColor="#FFF0D1" stopOpacity="0.95" />
+                  <stop offset="72%" stopColor="#C9A96E" stopOpacity="0.62" />
+                  <stop offset="100%" stopColor="#9B743B" stopOpacity="0.18" />
+                </linearGradient>
 
-                    {/* Invisible measurement anchor at right facade edge for dynamic hairline connector */}
-                    <circle
-                      ref={(node) => {
-                        anchorRefs.current[band.masterFloorId] = node
+                <filter
+                  id="interior-bloom-glow"
+                  x="-12%"
+                  y="-18%"
+                  width="124%"
+                  height="136%"
+                >
+                  <feGaussianBlur stdDeviation="4" result="softGlow" />
+                  <feMerge>
+                    <feMergeNode in="softGlow" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+
+                <filter
+                  id="spotlight-feather"
+                  x="-8%"
+                  y="-8%"
+                  width="116%"
+                  height="116%"
+                >
+                  <feGaussianBlur stdDeviation="3.5" />
+                </filter>
+
+                {/* Spotlight mask: softly dims everything outside the hovered/selected floor band */}
+                <mask id="tower-spotlight-mask">
+                  <rect
+                    x="0"
+                    y="0"
+                    width={config.viewBoxWidth}
+                    height={config.viewBoxHeight}
+                    fill="#FFFFFF"
+                  />
+                  {highlightedBand ? (
+                    <g filter="url(#spotlight-feather)">
+                      {highlightedBand.polygons.map((poly) => (
+                        <polygon
+                          key={`mask-${highlightedBand.id}-${poly.role}`}
+                          points={poly.points}
+                          fill="#000000"
+                        />
+                      ))}
+                    </g>
+                  ) : null}
+                </mask>
+              </defs>
+
+              {/* Soft nocturnal spotlight dim overlay outside the illuminated floor band */}
+              <rect
+                className="tower-spotlight-dim"
+                data-active={hasActiveBand ? 'true' : 'false'}
+                x="0"
+                y="0"
+                width={config.viewBoxWidth}
+                height={config.viewBoxHeight}
+                mask="url(#tower-spotlight-mask)"
+              />
+
+              <g
+                className="tower-bands"
+                data-has-active={hasActiveBand ? 'true' : 'false'}
+              >
+                {config.bands.map((band) => {
+                  const isAvailable = band.status === 'available'
+                  const isSelected =
+                    isFloorOpen && selectedFloorId === band.masterFloorId
+                  const isHovered = hoveredMasterId === band.masterFloorId
+                  const isFocused = focusedMasterId === band.masterFloorId
+                  const isActive = isSelected || isHovered || isFocused
+
+                  return (
+                    <g
+                      key={band.id}
+                      className="tower-band"
+                      data-floor-id={band.floorId}
+                      data-master-id={band.masterFloorId}
+                      data-status={band.status}
+                      data-active={isActive ? 'true' : 'false'}
+                      data-selected={isSelected ? 'true' : 'false'}
+                      role="button"
+                      tabIndex={isAvailable ? 0 : -1}
+                      aria-label={band.ariaLabel}
+                      aria-pressed={isSelected}
+                      aria-disabled={isAvailable ? undefined : 'true'}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'touch') return
+                        setHoveredMasterId(band.masterFloorId)
+                        handleBandPointerMove(event, band)
                       }}
-                      cx={band.calloutOrigin.x}
-                      cy={band.calloutOrigin.y}
-                      r={1}
-                      fill="none"
-                      pointerEvents="none"
-                      aria-hidden="true"
-                    />
-                  </g>
-                )
-              })}
-            </g>
-          </svg>
+                      onPointerMove={(event) =>
+                        handleBandPointerMove(event, band)
+                      }
+                      onPointerLeave={(event) => {
+                        if (event.pointerType === 'touch') return
+                        setHoveredMasterId((curr) =>
+                          curr === band.masterFloorId ? null : curr,
+                        )
+                        setTooltip((curr) =>
+                          curr?.band.id === band.id ? null : curr,
+                        )
+                      }}
+                      onFocus={() => setFocusedMasterId(band.masterFloorId)}
+                      onBlur={() =>
+                        setFocusedMasterId((curr) =>
+                          curr === band.masterFloorId ? null : curr,
+                        )
+                      }
+                      onClick={() => handleBandClick(band)}
+                      onKeyDown={(event) => handleBandKeyDown(event, band)}
+                    >
+                      {band.polygons.map((poly) => (
+                        <polygon
+                          key={`${band.id}-${poly.role}`}
+                          className={`tower-band__polygon tower-band__polygon--${poly.role}`}
+                          points={poly.points}
+                        />
+                      ))}
+
+                      <polyline
+                        className="tower-band__slab"
+                        points={band.topSlabLine}
+                        pointerEvents="none"
+                      />
+                      <polyline
+                        className="tower-band__slab"
+                        points={band.bottomSlabLine}
+                        pointerEvents="none"
+                      />
+
+                      {/* Invisible measurement anchor at right facade edge for dynamic hairline connector */}
+                      <circle
+                        ref={(node) => {
+                          anchorRefs.current[band.masterFloorId] = node
+                        }}
+                        cx={band.calloutOrigin.x}
+                        cy={band.calloutOrigin.y}
+                        r={1}
+                        fill="none"
+                        pointerEvents="none"
+                        aria-hidden="true"
+                      />
+                    </g>
+                  )
+                })}
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
+
+      {/* Vertical Architectural Elevation Ruler (Desktop >1024px, z-index: 18) */}
+      <nav
+        className="elevation-ruler"
+        aria-label="Tower elevation levels"
+        onPointerLeave={() => setHoveredMasterId(null)}
+      >
+        <span className="elevation-ruler__rail" aria-hidden="true" />
+        <span
+          className="elevation-ruler__indicator"
+          data-visible={highlightedIndex >= 0 ? 'true' : 'false'}
+          style={{
+            transform: `translate3d(0, ${Math.max(0, highlightedIndex) * 46 + 8}px, 0)`,
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="elevation-ruler__list">
+          {config.bands.map((band) => {
+            const isAvailable = band.status === 'available'
+            const isActive = highlightedMasterId === band.masterFloorId
+            return (
+              <button
+                key={`ruler-${band.id}`}
+                type="button"
+                className="elevation-ruler__item"
+                data-status={band.status}
+                data-active={isActive ? 'true' : 'false'}
+                aria-label={band.ariaLabel}
+                aria-pressed={
+                  isFloorOpen && selectedFloorId === band.masterFloorId
+                }
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'touch') return
+                  setHoveredMasterId(band.masterFloorId)
+                }}
+                onFocus={() => setFocusedMasterId(band.masterFloorId)}
+                onBlur={() =>
+                  setFocusedMasterId((curr) =>
+                    curr === band.masterFloorId ? null : curr,
+                  )
+                }
+                onClick={() => {
+                  if (isAvailable) {
+                    handleBandClick(band)
+                  }
+                }}
+              >
+                <span className="elevation-ruler__tick" aria-hidden="true" />
+                <span className="elevation-ruler__code">{band.code}</span>
+                <span className="elevation-ruler__cat">{band.category}</span>
+              </button>
+            )
+          })}
+        </div>
+      </nav>
 
       {/* Minimalist Cursor Tooltip (State: hero) */}
       {tooltip && !isFloorOpen ? (

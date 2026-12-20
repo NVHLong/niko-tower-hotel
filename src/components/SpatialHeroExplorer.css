@@ -9,7 +9,7 @@
   isolation: isolate;
 }
 
-/* Minimalist Top Bar */
+/* Minimalist Top Bar (z-index: 30) */
 .spatial-topbar {
   position: fixed;
   top: 0;
@@ -120,7 +120,7 @@
   border-color: var(--color-accent-light);
 }
 
-/* Layer 1 Spatial Tower Stage (Image + 10 SVG Polygons locked together) */
+/* Layer 1 Spatial Tower Stage (z-index: 1) */
 .tower-stage {
   position: absolute;
   inset: 0;
@@ -138,6 +138,21 @@
   transform: translate3d(-25%, -1.5%, 0) scale(1.12);
 }
 
+/* Perspective Depth Tilt wrapper (wraps image + atmosphere + 10 SVG polygons together) */
+.tower-stage__tilt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: perspective(1400px)
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg))
+    translate3d(var(--pan-x, 0px), var(--pan-y, 0px), 0)
+    scale(1.018);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 /* Pixel-locked 16:9 wrapper guarantees 0px drift between exterior WebP and SVG polygons at any aspect ratio */
 .tower-stage__scene {
   position: absolute;
@@ -146,6 +161,15 @@
   width: max(100vw, 177.7778svh);
   height: max(100svh, 56.25vw);
   transform: translate3d(-50%, -50%, 0);
+}
+
+/* Future 2.5D split-asset hook container (exterior-city-bg.webp + exterior-tower-cutout.webp) */
+.tower-stage__media-layers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
 }
 
 .tower-stage__image {
@@ -158,10 +182,113 @@
   pointer-events: none;
 }
 
-.tower-stage__vignette {
+/* Ambient Architectural Atmosphere (slow high-altitude mist + subtle pergola/lobby light pulse) */
+.tower-atmosphere {
   position: absolute;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tower-atmosphere__mist {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+
+.tower-atmosphere__mist--upper {
+  top: -4%;
+  height: 36%;
+  background: radial-gradient(
+    ellipse 48% 58% at 42% 48%,
+    rgba(196, 206, 224, 0.085) 0%,
+    rgba(148, 162, 188, 0.03) 48%,
+    rgba(12, 14, 19, 0) 76%
+  );
+  animation: atmosphereDriftUpper 54s linear infinite alternate;
+}
+
+.tower-atmosphere__mist--mid {
+  top: 12%;
+  height: 34%;
+  background: radial-gradient(
+    ellipse 42% 50% at 64% 50%,
+    rgba(229, 206, 161, 0.055) 0%,
+    rgba(180, 190, 210, 0.025) 52%,
+    rgba(12, 14, 19, 0) 78%
+  );
+  animation: atmosphereDriftMid 44s linear infinite alternate;
+}
+
+@keyframes atmosphereDriftUpper {
+  from {
+    transform: translate3d(-4%, 0, 0);
+  }
+  to {
+    transform: translate3d(5%, 1.2%, 0);
+  }
+}
+
+@keyframes atmosphereDriftMid {
+  from {
+    transform: translate3d(4%, 0, 0);
+  }
+  to {
+    transform: translate3d(-4.5%, -1%, 0);
+  }
+}
+
+.tower-atmosphere__glow {
+  position: absolute;
+  transform: translate3d(-50%, -50%, 0);
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: opacity;
+}
+
+/* Rooftop pergola warm breathing halo */
+.tower-atmosphere__glow--pergola {
+  width: 17%;
+  height: 11%;
+  background: radial-gradient(
+    ellipse 55% 55% at 50% 50%,
+    rgba(232, 202, 144, 0.34) 0%,
+    rgba(201, 169, 110, 0.12) 48%,
+    rgba(201, 169, 110, 0) 78%
+  );
+  animation: ambientBreath 7.6s ease-in-out infinite;
+}
+
+/* Ground podium / lobby entrance warm breathing halo */
+.tower-atmosphere__glow--lobby {
+  width: 19%;
+  height: 12%;
+  background: radial-gradient(
+    ellipse 56% 52% at 50% 50%,
+    rgba(229, 196, 138, 0.28) 0%,
+    rgba(201, 169, 110, 0.1) 50%,
+    rgba(201, 169, 110, 0) 78%
+  );
+  animation: ambientBreath 8.8s ease-in-out 2.1s infinite;
+}
+
+@keyframes ambientBreath {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.tower-stage__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   pointer-events: none;
   background: radial-gradient(
       ellipse 72% 72% at 50% 48%,
@@ -180,13 +307,25 @@
 .tower-stage__svg {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 4;
   width: 100%;
   height: 100%;
   display: block;
 }
 
-/* Resting State: polygons are nearly invisible (no CAD boxes) */
+/* Spotlight Dim Overlay outside the active floor band */
+.tower-spotlight-dim {
+  fill: rgba(7, 9, 13, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 360ms var(--ease-cinematic);
+}
+
+.tower-spotlight-dim[data-active='true'] {
+  opacity: 1;
+}
+
+/* Resting State: polygons are invisible (no static CAD borders) */
 .tower-band {
   outline: none;
 }
@@ -200,53 +339,46 @@
 }
 
 .tower-band__polygon {
-  fill: rgba(201, 169, 110, 0);
-  stroke: rgba(201, 169, 110, 0);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-  transition:
-    opacity var(--duration-ui) var(--ease-architectural),
-    fill var(--duration-ui) var(--ease-architectural),
-    stroke var(--duration-ui) var(--ease-architectural);
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 0;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 320ms var(--ease-cinematic);
+}
+
+.tower-band__polygon--primary-facade {
+  fill: url(#interior-bloom-primary);
+}
+
+.tower-band__polygon--right-facade {
+  fill: url(#interior-bloom-right);
 }
 
 .tower-band__slab {
   fill: none;
-  stroke: var(--color-accent-light);
-  stroke-width: 1.25;
+  stroke: url(#slab-bloom-stroke);
+  stroke-width: 1.5;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  mix-blend-mode: screen;
   opacity: 0;
-  transition: opacity var(--duration-ui) var(--ease-architectural);
+  transition: opacity 320ms var(--ease-cinematic);
 }
 
-/* Hover / Focus / Selected State: champagne-gold hairline + gentle warm fill */
-.tower-band[data-active='true'] .tower-band__polygon--primary-facade {
-  fill: rgba(201, 169, 110, 0.11);
-  stroke: rgba(229, 206, 161, 0.72);
-  stroke-width: 1.15;
-}
-
-.tower-band[data-active='true'] .tower-band__polygon--right-facade {
-  fill: rgba(201, 169, 110, 0.07);
-  stroke: rgba(229, 206, 161, 0.54);
-  stroke-width: 1;
+/* Interior Light Bloom on Hover / Focus / Selected */
+.tower-band[data-active='true'] .tower-band__polygon {
+  opacity: 0.92;
+  filter: url(#interior-bloom-glow);
 }
 
 .tower-band[data-active='true'] .tower-band__slab {
-  opacity: 0.92;
+  opacity: 0.9;
 }
 
-.tower-band[data-selected='true'] .tower-band__polygon--primary-facade {
-  fill: rgba(201, 169, 110, 0.16);
-  stroke: var(--color-accent-light);
-  stroke-width: 1.3;
-}
-
-.tower-band[data-selected='true'] .tower-band__polygon--right-facade {
-  fill: rgba(201, 169, 110, 0.1);
-  stroke: var(--color-accent);
-  stroke-width: 1.1;
+.tower-band[data-selected='true'] .tower-band__polygon {
+  opacity: 1;
+  filter: url(#interior-bloom-glow);
 }
 
 .tower-band[data-selected='true'] .tower-band__slab {
@@ -254,19 +386,145 @@
 }
 
 .tower-band:focus-visible .tower-band__polygon {
-  stroke: var(--color-text-primary);
-  stroke-width: 1.6;
+  opacity: 0.95;
+  stroke: rgba(242, 236, 225, 0.72);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
 }
 
-/* Gentle dim on the other 4 bands while hovering or viewing a floor */
-.tower-bands[data-has-active='true']
-  .tower-band[data-dimmed='true']
-  .tower-band__polygon {
-  fill: rgba(12, 16, 19, 0.34);
-  stroke: transparent;
+/* Vertical Elevation Ruler (Desktop >1024px, z-index: 18 < 24) */
+.elevation-ruler {
+  position: absolute;
+  left: 28px;
+  top: 50%;
+  z-index: 18;
+  transform: translate3d(0, -50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 16px;
 }
 
-/* Minimalist Floating Cursor Tooltip */
+.elevation-ruler__rail {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 4px;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(201, 169, 110, 0.12) 0%,
+    rgba(201, 169, 110, 0.36) 50%,
+    rgba(201, 169, 110, 0.18) 100%
+  );
+  pointer-events: none;
+}
+
+.elevation-ruler__indicator {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 3px;
+  height: 28px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--color-accent-light) 0%,
+    var(--color-accent) 100%
+  );
+  box-shadow: 0 0 12px rgba(229, 206, 161, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 360ms var(--ease-cinematic),
+    opacity 240ms var(--ease-architectural);
+  will-change: transform, opacity;
+}
+
+.elevation-ruler__indicator[data-visible='true'] {
+  opacity: 1;
+}
+
+.elevation-ruler__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.elevation-ruler__item {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px 0 4px;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: default;
+  text-align: left;
+}
+
+.elevation-ruler__item[data-status='available'] {
+  cursor: pointer;
+}
+
+.elevation-ruler__tick {
+  width: 8px;
+  height: 1px;
+  background-color: rgba(201, 169, 110, 0.35);
+  transition:
+    transform 240ms var(--ease-cinematic),
+    opacity 240ms var(--ease-architectural);
+  transform-origin: left center;
+}
+
+.elevation-ruler__code {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: rgba(242, 236, 225, 0.52);
+  transition: opacity 220ms var(--ease-architectural);
+}
+
+.elevation-ruler__cat {
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  color: var(--color-text-secondary);
+  opacity: 0;
+  transform: translate3d(-4px, 0, 0);
+  transition:
+    opacity 220ms var(--ease-architectural),
+    transform 260ms var(--ease-cinematic);
+  white-space: nowrap;
+}
+
+.elevation-ruler__item[data-status='available'] .elevation-ruler__code {
+  color: var(--color-accent-light);
+}
+
+.elevation-ruler__item[data-active='true'] .elevation-ruler__tick {
+  background-color: var(--color-accent-light);
+  transform: scaleX(1.8);
+}
+
+.elevation-ruler__item[data-active='true'] .elevation-ruler__code {
+  color: var(--color-accent-light);
+}
+
+.elevation-ruler__item[data-active='true'] .elevation-ruler__cat,
+.elevation-ruler__item[data-status='available'] .elevation-ruler__cat {
+  opacity: 0.9;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Minimalist Floating Cursor Tooltip (z-index: 28) */
 .tower-tooltip {
   position: fixed;
   top: 0;
@@ -306,7 +564,7 @@
   color: var(--color-text-primary);
 }
 
-/* Dynamic SVG Hairline Connector (desktop >1024px only) */
+/* Dynamic SVG Hairline Connector (desktop >1024px only, z-index: 22) */
 .spatial-connector {
   position: fixed;
   inset: 0;
@@ -333,7 +591,7 @@
   fill: var(--color-accent-light);
 }
 
-/* Slim Frosted-Glass Bottom Booking Search Bar (anchored to Hero bottom) */
+/* Slim Frosted-Glass Bottom Booking Search Bar (anchored to Hero bottom, z-index: 26) */
 .booking-bar {
   position: absolute;
   left: 50%;
@@ -459,7 +717,7 @@
   opacity: 0.92;
 }
 
-/* Booking Drawer (State: booking_drawer) */
+/* Booking Drawer (State: booking_drawer, z-index: 45 / 50) */
 .booking-drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -632,8 +890,13 @@
 
 /* Responsive <= 1024px (Tablet Landscape 1024x768 & Mobile 390x844) */
 @media (max-width: 1024px) {
-  .spatial-connector {
+  .spatial-connector,
+  .elevation-ruler {
     display: none;
+  }
+
+  .tower-stage__tilt {
+    transform: none;
   }
 
   .tower-stage[data-floor-open='true'] {
@@ -710,24 +973,40 @@
   }
 }
 
-/* Touch devices: gentle subtle hairline on available band so users discover tap target */
+/* Touch devices: gentle subtle slab glow on available band so users discover tap target */
 @media (hover: none), (pointer: coarse) {
+  .tower-stage__tilt {
+    transform: none;
+  }
+
   .tower-band[data-status='available'] .tower-band__slab {
     opacity: 0.55;
   }
 }
 
-/* Reduced Motion */
+/* Reduced Motion: freeze ambient loops & disable 3D tilt */
 @media (prefers-reduced-motion: reduce) {
   .tower-stage,
   .tower-stage[data-floor-open='true'] {
     transition: opacity 140ms linear;
   }
 
+  .tower-stage__tilt {
+    transform: none;
+  }
+
+  .tower-atmosphere__mist--upper,
+  .tower-atmosphere__mist--mid,
+  .tower-atmosphere__glow--pergola,
+  .tower-atmosphere__glow--lobby {
+    animation: none;
+  }
+
   .booking-drawer,
   .booking-drawer-backdrop,
   .booking-bar,
-  .spatial-connector {
+  .spatial-connector,
+  .elevation-ruler__indicator {
     transition: opacity 140ms linear;
   }
 }
