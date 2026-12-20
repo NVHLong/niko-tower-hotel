@@ -1,4 +1,5 @@
 import { useRevealOnScroll } from '../../hooks/useRevealOnScroll'
+import { useScrollProgress } from '../../hooks/useScrollProgress'
 
 interface HospitalityPillar {
   readonly index: string
@@ -31,14 +32,26 @@ const PILLARS: readonly HospitalityPillar[] = [
 
 export function QuietHospitalityChapter() {
   const { ref, isVisible } = useRevealOnScroll<HTMLElement>()
+  const progress = useScrollProgress(ref)
+  const watermarkY = (progress - 0.5) * -52
 
   return (
     <section
       id="hospitality"
       ref={ref}
-      className="chapter"
+      className="chapter chapter--ambient-slate"
       aria-labelledby="chapter-hospitality-title"
     >
+      <span className="chapter__crosshair chapter__crosshair--left" aria-hidden="true">+</span>
+      <span className="chapter__crosshair chapter__crosshair--right" aria-hidden="true">+</span>
+      <span
+        className="chapter__watermark chapter__watermark--left"
+        style={{ transform: `translate3d(0, ${watermarkY.toFixed(1)}px, 0)` }}
+        aria-hidden="true"
+      >
+        QUIET
+      </span>
+
       <div
         className="chapter__inner"
         data-revealed={isVisible ? 'true' : 'false'}
@@ -55,10 +68,20 @@ export function QuietHospitalityChapter() {
         </header>
 
         <div className="hospitality-grid">
-          {PILLARS.map((pillar) => (
+          {PILLARS.map((pillar, idx) => (
             <article key={pillar.index} className="hospitality-pillar">
               <span className="hospitality-pillar__num">{pillar.index}</span>
-              <h3 className="hospitality-pillar__title">{pillar.title}</h3>
+              <h3 className="hospitality-pillar__title">
+                <span className="mask-reveal">
+                  <span
+                    className="mask-reveal__text"
+                    data-revealed={isVisible ? 'true' : 'false'}
+                    style={{ transitionDelay: `${idx * 110}ms` }}
+                  >
+                    {pillar.title}
+                  </span>
+                </span>
+              </h3>
               <p className="hospitality-pillar__copy">{pillar.copy}</p>
             </article>
           ))}

@@ -1,3 +1,4 @@
+import { ArchitecturalBackdrop } from '../components/ArchitecturalBackdrop'
 import { AltitudeTimelineChapter } from '../components/chapters/AltitudeTimelineChapter'
 import { AnatomyOfLightChapter } from '../components/chapters/AnatomyOfLightChapter'
 import { MaterialAtelierChapter } from '../components/chapters/MaterialAtelierChapter'
@@ -26,6 +27,7 @@ export function HomePage() {
       />
 
       <div className="editorial-chapters">
+        <ArchitecturalBackdrop />
         <AltitudeTimelineChapter
           config={NIKO_BUILDING_PROTOTYPE}
           floorRegistry={MASTER_FLOOR_REGISTRY}

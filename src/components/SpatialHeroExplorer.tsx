@@ -7,10 +7,14 @@ import type {
   BuildingFloorBand,
 } from '../types/building'
 import type { MasterFloorOverviewConfig } from '../types/floor'
+import { assetUrl } from '../utils/assetUrl'
 import { BookingDrawer } from './BookingDrawer'
 import { FloorFloatingWindow } from './FloorFloatingWindow'
 import { NikoLogo } from './NikoLogo'
 import './SpatialHeroExplorer.css'
+
+const CITY_BG_SRC = assetUrl('media/exterior-city-bg.webp')
+const TOWER_CUTOUT_SRC = assetUrl('media/exterior-tower-cutout.webp')
 
 export interface SpatialHeroExplorerProps {
   readonly config: BuildingExplorerConfig
@@ -51,12 +55,26 @@ export function SpatialHeroExplorer({
 
   const todayIso = getLocalTodayIso()
   const windowRef = useRef<HTMLElement | null>(null)
-  const tiltRef = useRef<HTMLDivElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const anchorRefs = useRef<Record<string, SVGCircleElement | null>>({})
 
-  // Restrained architectural tilt (±0.4deg max, zero jumpy pan)
-  const tiltTargetRef = useRef({ tiltX: 0, tiltY: 0 })
-  const tiltCurrentRef = useRef({ tiltX: 0, tiltY: 0 })
+  // 2.5D Sandwich Parallax rAF lerp (fg pan ±9px + tilt ±0.5deg, bg counter-pan ±4.5px)
+  const parallaxTargetRef = useRef({
+    tiltX: 0,
+    tiltY: 0,
+    fgX: 0,
+    fgY: 0,
+    bgX: 0,
+    bgY: 0,
+  })
+  const parallaxCurrRef = useRef({
+    tiltX: 0,
+    tiltY: 0,
+    fgX: 0,
+    fgY: 0,
+    bgX: 0,
+    bgY: 0,
+  })
   const tiltRafRef = useRef<number | null>(null)
 
   const isFloorOpen =
@@ -95,31 +113,51 @@ export function SpatialHeroExplorer({
     if (tiltRafRef.current !== null) return
 
     const step = () => {
-      const node = tiltRef.current
+      const node = stageRef.current
       if (!node) {
         tiltRafRef.current = null
         return
       }
 
-      const curr = tiltCurrentRef.current
-      const target = tiltTargetRef.current
-      const ease = 0.065
+      const curr = parallaxCurrRef.current
+      const target = parallaxTargetRef.current
+      const ease = 0.07
 
       curr.tiltX += (target.tiltX - curr.tiltX) * ease
       curr.tiltY += (target.tiltY - curr.tiltY) * ease
+      curr.fgX += (target.fgX - curr.fgX) * ease
+      curr.fgY += (target.fgY - curr.fgY) * ease
+      curr.bgX += (target.bgX - curr.bgX) * ease
+      curr.bgY += (target.bgY - curr.bgY) * ease
 
       node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
       node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
+      node.style.setProperty('--fg-pan-x', `${curr.fgX.toFixed(2)}px`)
+      node.style.setProperty('--fg-pan-y', `${curr.fgY.toFixed(2)}px`)
+      node.style.setProperty('--bg-pan-x', `${curr.bgX.toFixed(2)}px`)
+      node.style.setProperty('--bg-pan-y', `${curr.bgY.toFixed(2)}px`)
 
       const settled =
         Math.abs(target.tiltX - curr.tiltX) < 0.001 &&
-        Math.abs(target.tiltY - curr.tiltY) < 0.001
+        Math.abs(target.tiltY - curr.tiltY) < 0.001 &&
+        Math.abs(target.fgX - curr.fgX) < 0.02 &&
+        Math.abs(target.fgY - curr.fgY) < 0.02 &&
+        Math.abs(target.bgX - curr.bgX) < 0.02 &&
+        Math.abs(target.bgY - curr.bgY) < 0.02
 
       if (settled) {
         curr.tiltX = target.tiltX
         curr.tiltY = target.tiltY
+        curr.fgX = target.fgX
+        curr.fgY = target.fgY
+        curr.bgX = target.bgX
+        curr.bgY = target.bgY
         node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
         node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
+        node.style.setProperty('--fg-pan-x', `${curr.fgX.toFixed(2)}px`)
+        node.style.setProperty('--fg-pan-y', `${curr.fgY.toFixed(2)}px`)
+        node.style.setProperty('--bg-pan-x', `${curr.bgX.toFixed(2)}px`)
+        node.style.setProperty('--bg-pan-y', `${curr.bgY.toFixed(2)}px`)
         tiltRafRef.current = null
         return
       }
@@ -130,10 +168,17 @@ export function SpatialHeroExplorer({
     tiltRafRef.current = window.requestAnimationFrame(step)
   }, [])
 
-  // Smoothly return tilt to neutral 0deg when leaving hero
+  // Smoothly return tilt & parallax to neutral 0 when leaving hero
   useEffect(() => {
     if (viewState !== 'hero') {
-      tiltTargetRef.current = { tiltX: 0, tiltY: 0 }
+      parallaxTargetRef.current = {
+        tiltX: 0,
+        tiltY: 0,
+        fgX: 0,
+        fgY: 0,
+        bgX: 0,
+        bgY: 0,
+      }
       startTiltLoop()
     }
   }, [viewState, startTiltLoop])
@@ -162,15 +207,26 @@ export function SpatialHeroExplorer({
     const normX = ((event.clientX - rect.left) / rect.width - 0.5) * 2
     const normY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
 
-    tiltTargetRef.current = {
-      tiltX: -normY * 0.4,
-      tiltY: normX * 0.4,
+    parallaxTargetRef.current = {
+      tiltX: -normY * 0.5,
+      tiltY: normX * 0.5,
+      fgX: normX * 9,
+      fgY: normY * 5.5,
+      bgX: -normX * 4.5,
+      bgY: -normY * 3,
     }
     startTiltLoop()
   }
 
   const handleHeroPointerLeave = () => {
-    tiltTargetRef.current = { tiltX: 0, tiltY: 0 }
+    parallaxTargetRef.current = {
+      tiltX: 0,
+      tiltY: 0,
+      fgX: 0,
+      fgY: 0,
+      bgX: 0,
+      bgY: 0,
+    }
     startTiltLoop()
   }
 
@@ -345,51 +401,63 @@ export function SpatialHeroExplorer({
         </nav>
       </header>
 
-      {/* Layer 1 Zoom Stage: Exterior WebP + Quiet Mist + 10 Calibrated SVG Polygons */}
+      {/* Layer 1 Zoom Stage: 2.5D 3-Layer Sandwich (City BG -> Mist -> Tower Cutout + 10 SVG Polygons) */}
       <div
+        ref={stageRef}
         className="tower-stage"
         data-floor-open={isFloorOpen ? 'true' : 'false'}
         style={{
           transformOrigin: `${originX.toFixed(2)}% ${originY.toFixed(2)}%`,
         }}
       >
-        <div ref={tiltRef} className="tower-stage__tilt">
-          <div className="tower-stage__scene">
-            {/*
-              FUTURE 2.5D PARALLAX HOOK:
-              Replace this single <img> with a 2-layer stack (`exterior-city-bg.webp` + `exterior-tower-cutout.webp`)
-              inside `.tower-stage__media-layers` for split-depth parallax without altering the 10 SVG polygons below.
-            */}
-            <div className="tower-stage__media-layers">
-              {config.backgroundImageSrc ? (
-                <img
-                  className="tower-stage__image"
-                  src={config.backgroundImageSrc}
-                  alt={config.backgroundImageAlt}
-                  width={config.viewBoxWidth}
-                  height={config.viewBoxHeight}
-                  fetchPriority="high"
-                  decoding="async"
-                  draggable={false}
-                />
-              ) : null}
+        <div className="tower-stage__scene">
+          {/* Layer 1 (Far): City & Night Sky Plate (counter-parallax + DoF bokeh on floor_open) */}
+          <div className="tower-stage__media-layers">
+            <div
+              className="tower-stage__bg-layer"
+              data-depth-blur={isFloorOpen ? 'true' : 'false'}
+            >
+              <img
+                className="tower-stage__image"
+                src={CITY_BG_SRC}
+                alt=""
+                aria-hidden="true"
+                width={config.viewBoxWidth}
+                height={config.viewBoxHeight}
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
+              />
             </div>
 
+            {/* Layer 2 (Middle): Subtle Atmospheric Mist & Horizon Separation Veil */}
             <div className="tower-atmosphere" aria-hidden="true">
               <span className="tower-atmosphere__mist tower-atmosphere__mist--upper" />
               <span className="tower-atmosphere__mist tower-atmosphere__mist--mid" />
+              <span className="tower-atmosphere__horizon-glow" />
             </div>
 
-            <div className="tower-stage__vignette" aria-hidden="true" />
+            {/* Layer 3 (Foreground): Tower Cutout + 10 Calibrated SVG Polygons locked in .tower-stage__tilt */}
+            <div className="tower-stage__tilt">
+              <img
+                className="tower-stage__image tower-stage__image--cutout"
+                src={TOWER_CUTOUT_SRC}
+                alt={config.backgroundImageAlt}
+                width={config.viewBoxWidth}
+                height={config.viewBoxHeight}
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
+              />
 
-            <svg
-              className="tower-stage__svg"
-              viewBox={`0 0 ${config.viewBoxWidth} ${config.viewBoxHeight}`}
-              preserveAspectRatio="xMidYMid meet"
-              role="group"
-              aria-label="NIKO Tower interactive floor levels"
-              onPointerLeave={() => setHoveredMasterId(null)}
-            >
+              <svg
+                className="tower-stage__svg"
+                viewBox={`0 0 ${config.viewBoxWidth} ${config.viewBoxHeight}`}
+                preserveAspectRatio="xMidYMid meet"
+                role="group"
+                aria-label="NIKO Tower interactive floor levels"
+                onPointerLeave={() => setHoveredMasterId(null)}
+              >
               <defs>
                 {/* Restrained warm tungsten architectural light bloom */}
                 <linearGradient
@@ -567,8 +635,12 @@ export function SpatialHeroExplorer({
                 })}
               </g>
             </svg>
+            </div>
           </div>
+
+          <div className="tower-stage__vignette" aria-hidden="true" />
         </div>
+        <div className="tower-stage__base-fade" aria-hidden="true" />
       </div>
 
       {/* Editorial Hero Anchor (single <h1>) & Fixed Floor Readout in Calm Left Space */}

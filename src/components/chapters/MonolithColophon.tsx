@@ -1,4 +1,5 @@
 import { useBooking } from '../../context/BookingContext'
+import { useRevealOnScroll } from '../../hooks/useRevealOnScroll'
 import { NikoLogo } from '../NikoLogo'
 
 const CHAPTER_LINKS: readonly { readonly id: string; readonly label: string }[] =
@@ -12,6 +13,7 @@ const CHAPTER_LINKS: readonly { readonly id: string; readonly label: string }[] 
 
 export function MonolithColophon() {
   const { openBookingDrawer } = useBooking()
+  const { ref, isVisible } = useRevealOnScroll<HTMLElement>({ threshold: 0.1 })
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id)
@@ -21,11 +23,20 @@ export function MonolithColophon() {
   }
 
   return (
-    <footer className="colophon" aria-label="NIKO Tower colophon">
+    <footer
+      ref={ref}
+      className="colophon"
+      data-revealed={isVisible ? 'true' : 'false'}
+      aria-label="NIKO Tower colophon"
+    >
       <div className="colophon__inner">
         <div className="colophon__top">
           <div className="colophon__brand">
-            <NikoLogo variant="gold" height={48} />
+            <NikoLogo
+              variant={isVisible ? 'shimmer' : 'gold'}
+              height={48}
+              className="colophon__logo"
+            />
             <div className="colophon__brand-copy">
               <span className="colophon__brand-name">NIKO TOWER</span>
               <span className="colophon__brand-sub">

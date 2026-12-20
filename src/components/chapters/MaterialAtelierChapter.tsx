@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useRevealOnScroll } from '../../hooks/useRevealOnScroll'
+import { useScrollProgress } from '../../hooks/useScrollProgress'
 import { assetUrl } from '../../utils/assetUrl'
 
 interface MaterialSpec {
@@ -83,18 +84,32 @@ const MATERIALS: readonly MaterialSpec[] = [
 
 export function MaterialAtelierChapter() {
   const { ref, isVisible } = useRevealOnScroll<HTMLElement>()
+  const progress = useScrollProgress(ref)
   const [selectedId, setSelectedId] = useState<string>(MATERIALS[0].id)
 
   const activeMaterial =
     MATERIALS.find((item) => item.id === selectedId) ?? MATERIALS[0]
 
+  const innerParallaxY = (progress - 0.5) * -36 // ±18px
+  const watermarkY = (progress - 0.5) * -60
+
   return (
     <section
       id="materials"
       ref={ref}
-      className="chapter"
+      className="chapter chapter--ambient-slate"
       aria-labelledby="chapter-materials-title"
     >
+      <span className="chapter__crosshair chapter__crosshair--left" aria-hidden="true">+</span>
+      <span className="chapter__crosshair chapter__crosshair--right" aria-hidden="true">+</span>
+      <span
+        className="chapter__watermark chapter__watermark--left"
+        style={{ transform: `translate3d(0, ${watermarkY.toFixed(1)}px, 0)` }}
+        aria-hidden="true"
+      >
+        ATELIER
+      </span>
+
       <div
         className="chapter__inner"
         data-revealed={isVisible ? 'true' : 'false'}
@@ -113,18 +128,30 @@ export function MaterialAtelierChapter() {
 
         <div className="material-atelier">
           <div className="material-showcase">
-            <div className="material-showcase__frame">
-              {MATERIALS.map((mat) => (
-                <img
-                  key={mat.id}
-                  className="material-showcase__img"
-                  src={mat.imageSrc}
-                  alt={mat.imageAlt}
-                  data-active={mat.id === activeMaterial.id ? 'true' : 'false'}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ))}
+            <div
+              className="material-showcase__frame"
+              data-revealed={isVisible ? 'true' : 'false'}
+            >
+              <div
+                className="material-showcase__parallax"
+                style={{
+                  transform: `translate3d(0, ${innerParallaxY.toFixed(1)}px, 0) scale(1.08)`,
+                }}
+              >
+                {MATERIALS.map((mat) => (
+                  <img
+                    key={mat.id}
+                    className="material-showcase__img"
+                    src={mat.imageSrc}
+                    alt={mat.imageAlt}
+                    data-active={
+                      mat.id === activeMaterial.id ? 'true' : 'false'
+                    }
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ))}
+              </div>
             </div>
 
             <div className="material-showcase__caption" aria-live="polite">

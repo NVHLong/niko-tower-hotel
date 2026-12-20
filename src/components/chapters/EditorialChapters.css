@@ -1,20 +1,171 @@
-/* Quiet Luxury Editorial Chapter System */
+/* Quiet Luxury Editorial Chapter System + 4 Architectural Backdrop Layers */
 .editorial-chapters {
   position: relative;
   z-index: 2;
   width: 100%;
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
+  /* Use clip (NOT hidden) so position: sticky inside chapters works cleanly */
+  overflow-x: clip;
 }
 
+/* Layer 1: Architectural Registration Grid (3 hairline verticals across all 5 chapters) */
+.arch-registration-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.arch-registration-grid__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: rgba(242, 236, 225, 0.03);
+}
+
+.arch-registration-grid__line--1 {
+  left: 8%;
+}
+
+.arch-registration-grid__line--2 {
+  left: 50%;
+}
+
+.arch-registration-grid__line--3 {
+  right: 8%;
+}
+
+/* Layer 4: Right-edge Scroll Elevation Line (Desktop >1200px, z-index: 20 < 30) */
+.scroll-elevation-line {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  z-index: 20;
+  transform: translate3d(0, -50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+  opacity: 0.78;
+  transition: opacity 420ms var(--ease-cinematic);
+}
+
+.scroll-elevation-line[data-hidden='true'] {
+  opacity: 0;
+}
+
+.scroll-elevation-line__label {
+  writing-mode: vertical-rl;
+  font-family: var(--font-sans);
+  font-size: 0.5625rem;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.scroll-elevation-line__track {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 112px;
+  background-color: rgba(242, 236, 225, 0.12);
+  overflow: hidden;
+}
+
+.scroll-elevation-line__fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-accent);
+  transform-origin: top center;
+  will-change: transform;
+}
+
+@media (max-width: 1200px) {
+  .scroll-elevation-line {
+    display: none;
+  }
+}
+
+/* Chapter Base + Layer 2 Ambient Light Pools */
 .chapter {
   position: relative;
+  z-index: 1;
   width: 100%;
   padding: clamp(96px, 11.5vw, 156px) clamp(24px, 6vw, 80px);
   border-top: 1px solid var(--color-border-hairline);
+  overflow-x: clip;
+}
+
+.chapter--ambient-amber {
+  background-image: radial-gradient(
+    ellipse 55% 48% at 14% 24%,
+    rgba(201, 169, 110, 0.04) 0%,
+    rgba(10, 11, 13, 0) 72%
+  );
+}
+
+.chapter--ambient-slate {
+  background-image: radial-gradient(
+    ellipse 60% 52% at 84% 30%,
+    rgba(24, 34, 48, 0.16) 0%,
+    rgba(10, 11, 13, 0) 74%
+  );
+}
+
+/* Registration Crosshairs (+) at chapter top intersections */
+.chapter__crosshair {
+  position: absolute;
+  top: -8px;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 300;
+  line-height: 1;
+  color: rgba(201, 169, 110, 0.34);
+  pointer-events: none;
+  user-select: none;
+}
+
+.chapter__crosshair--left {
+  left: calc(8% - 4px);
+}
+
+.chapter__crosshair--right {
+  right: calc(8% - 4px);
+}
+
+/* Layer 3: Huge Serif Typographic Watermarks */
+.chapter__watermark {
+  position: absolute;
+  top: clamp(32px, 6vw, 72px);
+  z-index: 0;
+  font-family: var(--font-display);
+  font-size: clamp(7.5rem, 18vw, 19rem);
+  font-weight: 300;
+  line-height: 0.85;
+  letter-spacing: 0.08em;
+  color: var(--color-text-primary);
+  opacity: 0.028;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.chapter__watermark--right {
+  right: -2vw;
+}
+
+.chapter__watermark--left {
+  left: -2vw;
 }
 
 .chapter__inner {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
@@ -68,39 +219,53 @@
 }
 
 /* ==========================================================================
-   Chapter 1 — Vertical Altitude Timeline (#suites)
+   Chapter 1 — Vertical Altitude Timeline (#suites) + Sticky Preview Column
    ========================================================================== */
+.altitude-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+
 .altitude-timeline {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding-left: 44px;
-  margin-left: clamp(0px, 6vw, 96px);
+  padding-left: 42px;
 }
 
-.altitude-timeline::before {
-  content: '';
+.altitude-timeline__track {
   position: absolute;
   top: 24px;
   bottom: 24px;
   left: 11px;
   width: 1px;
+  background-color: rgba(242, 236, 225, 0.08);
+  pointer-events: none;
+}
+
+.altitude-timeline__spine {
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     180deg,
-    var(--color-accent) 0%,
-    rgba(242, 236, 225, 0.14) 48%,
-    rgba(242, 236, 225, 0.05) 100%
+    var(--color-accent-light) 0%,
+    var(--color-accent) 68%,
+    rgba(201, 169, 110, 0.25) 100%
   );
+  transform-origin: top center;
+  will-change: transform;
 }
 
 .altitude-node {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(84px, 116px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(68px, 88px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 28px;
-  padding: 32px 0;
+  gap: 20px;
+  padding: 30px 0;
   border-bottom: 1px solid var(--color-border-hairline);
 }
 
@@ -110,7 +275,7 @@
 
 .altitude-node__marker {
   position: absolute;
-  left: -37px;
+  left: -35px;
   top: 50%;
   width: 9px;
   height: 9px;
@@ -118,43 +283,50 @@
   transform: translate3d(0, -50%, 0);
   background-color: var(--color-bg-primary);
   border: 1px solid rgba(242, 236, 225, 0.24);
+  transition:
+    border-color 360ms var(--ease-cinematic),
+    background-color 360ms var(--ease-cinematic);
 }
 
-.altitude-node[data-status='available'] .altitude-node__marker {
+.altitude-node[data-status='available'] .altitude-node__marker,
+.altitude-node[data-previewed='true'] .altitude-node__marker {
   background-color: var(--color-accent);
   border-color: var(--color-accent);
 }
 
 .altitude-node__code {
   font-family: var(--font-display);
-  font-size: clamp(1.875rem, 2.8vw, 2.625rem);
+  font-size: clamp(1.875rem, 2.6vw, 2.5rem);
   font-weight: 300;
   line-height: 1;
   color: rgba(242, 236, 225, 0.24);
   font-variant-numeric: tabular-nums;
+  transition: color 360ms var(--ease-cinematic);
 }
 
-.altitude-node[data-status='available'] .altitude-node__code {
+.altitude-node[data-status='available'] .altitude-node__code,
+.altitude-node[data-previewed='true'] .altitude-node__code {
   color: var(--color-accent-light);
 }
 
 .altitude-node__body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
 .altitude-node__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.375rem, 2.1vw, 1.875rem);
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
   font-weight: 300;
   letter-spacing: 0.02em;
   color: var(--color-text-secondary);
 }
 
-.altitude-node[data-status='available'] .altitude-node__name {
+.altitude-node[data-status='available'] .altitude-node__name,
+.altitude-node[data-previewed='true'] .altitude-node__name {
   color: var(--color-text-primary);
 }
 
@@ -222,14 +394,112 @@
 .altitude-node__status {
   font-size: 0.625rem;
   font-weight: 400;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
   white-space: nowrap;
 }
 
+/* Sticky Right Preview Column (Desktop >1024px) */
+.altitude-preview {
+  position: sticky;
+  top: 112px;
+}
+
+.altitude-preview__stage {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  border-top: 1px solid var(--color-border-hairline);
+  padding-top: 22px;
+}
+
+.altitude-preview__card {
+  position: absolute;
+  inset: 22px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  opacity: 0;
+  transform: scale(1.03) translate3d(0, 6px, 0);
+  pointer-events: none;
+  transition:
+    opacity 540ms var(--ease-cinematic),
+    transform 680ms var(--ease-cinematic);
+  will-change: opacity, transform;
+}
+
+.altitude-preview__card[data-active='true'] {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+.altitude-preview__media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: var(--color-overview-bg);
+  overflow: hidden;
+}
+
+.altitude-preview__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.altitude-preview__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.altitude-preview__eyebrow {
+  font-size: 0.625rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.altitude-preview__cue {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-style: italic;
+  font-weight: 300;
+  color: var(--color-text-secondary);
+}
+
+.altitude-preview__placeholder {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 16, 19, 0.85) 0%,
+    rgba(10, 11, 13, 0.5) 100%
+  );
+  border: 1px solid var(--color-border-hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.altitude-preview__big-num {
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  font-weight: 300;
+  line-height: 0.9;
+  color: rgba(242, 236, 225, 0.22);
+}
+
 /* ==========================================================================
-   Chapter 2 — Material Atelier (#materials) — Frameless Photography & Hairline Swatches
+   Chapter 2 — Material Atelier (#materials) — Clip-Path Curtain + Inner Parallax + Specular Sweep
    ========================================================================== */
 .material-atelier {
   display: grid;
@@ -251,6 +521,21 @@
   border-radius: 0;
   overflow: hidden;
   background-color: var(--color-overview-bg);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 920ms var(--ease-cinematic);
+  will-change: clip-path;
+}
+
+.material-showcase__frame[data-revealed='true'] {
+  clip-path: inset(0 0 0% 0);
+}
+
+.material-showcase__parallax {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
 }
 
 .material-showcase__img {
@@ -260,10 +545,10 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transform: scale(1.025) translate3d(0, 0, 0);
+  transform: scale(1.02) translate3d(0, 0, 0);
   transition:
     opacity 620ms var(--ease-cinematic),
-    transform 920ms var(--ease-cinematic);
+    transform 880ms var(--ease-cinematic);
   will-change: opacity, transform;
 }
 
@@ -344,9 +629,32 @@
 }
 
 .material-card__swatch {
+  position: relative;
   width: 100%;
   height: 40px;
   border-radius: 0;
+  overflow: hidden;
+}
+
+/* Specular light sweep on swatch hover/focus */
+.material-card__swatch::after {
+  content: '';
+  position: absolute;
+  inset: -20% -50%;
+  background: linear-gradient(
+    114deg,
+    rgba(242, 236, 225, 0) 40%,
+    rgba(242, 236, 225, 0.28) 50%,
+    rgba(242, 236, 225, 0) 60%
+  );
+  transform: translate3d(-65%, 0, 0);
+  transition: transform 760ms var(--ease-cinematic);
+  pointer-events: none;
+}
+
+.material-card:hover .material-card__swatch::after,
+.material-card:focus-visible .material-card__swatch::after {
+  transform: translate3d(65%, 0, 0);
 }
 
 .material-card__swatch--brass {
@@ -424,7 +732,7 @@
 }
 
 /* ==========================================================================
-   Chapter 3 — Anatomy of Light (#light)
+   Chapter 3 — Anatomy of Light (#light) + 1px Champagne Drag Split Curtain
    ========================================================================== */
 .light-controls {
   display: flex;
@@ -496,11 +804,18 @@
   background: var(--color-overview-bg);
 }
 
+.light-frame--split {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
 .light-frame__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  pointer-events: none;
 }
 
 .light-frame__ambient {
@@ -508,8 +823,8 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 720ms var(--ease-cinematic);
-  will-change: opacity;
+  transition: opacity 640ms var(--ease-cinematic);
+  will-change: opacity, clip-path;
 }
 
 .light-frame__ambient[data-active='true'] {
@@ -529,8 +844,8 @@
 .light-frame__ambient--evening {
   background: radial-gradient(
     ellipse 70% 60% at 52% 48%,
-    rgba(232, 186, 112, 0.2) 0%,
-    rgba(201, 169, 110, 0.07) 54%,
+    rgba(232, 186, 112, 0.22) 0%,
+    rgba(201, 169, 110, 0.08) 54%,
     rgba(10, 11, 13, 0.26) 100%
   );
 }
@@ -538,9 +853,69 @@
 .light-frame__ambient--midnight {
   background: radial-gradient(
     ellipse 56% 52% at 50% 46%,
-    rgba(16, 22, 34, 0.14) 0%,
-    rgba(6, 7, 9, 0.62) 100%
+    rgba(16, 22, 34, 0.16) 0%,
+    rgba(6, 7, 9, 0.64) 100%
   );
+}
+
+.light-split__badge {
+  position: absolute;
+  bottom: 12px;
+  z-index: 4;
+  padding: 4px 10px;
+  background: rgba(10, 11, 13, 0.62);
+  font-size: 0.5625rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.light-split__badge--left {
+  left: 12px;
+}
+
+.light-split__badge--right {
+  right: 12px;
+  color: var(--color-accent-light);
+}
+
+.light-split__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 44px;
+  transform: translate3d(-50%, 0, 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+}
+
+.light-split__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--color-accent);
+  opacity: 0.85;
+}
+
+.light-split__knob {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(10, 11, 13, 0.82);
+  border: 1px solid var(--color-accent);
+  color: var(--color-accent-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  line-height: 1;
 }
 
 .light-note {
@@ -585,7 +960,7 @@
 }
 
 /* ==========================================================================
-   Chapter 4 — Quiet Hospitality (#hospitality)
+   Chapter 4 — Quiet Hospitality (#hospitality) + Mask Typography Reveal
    ========================================================================== */
 .hospitality-grid {
   display: grid;
@@ -619,6 +994,22 @@
   color: var(--color-text-primary);
 }
 
+.mask-reveal {
+  display: block;
+  overflow: hidden;
+}
+
+.mask-reveal__text {
+  display: block;
+  transform: translate3d(0, 108%, 0);
+  transition: transform 860ms var(--ease-cinematic);
+  will-change: transform;
+}
+
+.mask-reveal__text[data-revealed='true'] {
+  transform: translate3d(0, 0, 0);
+}
+
 .hospitality-pillar__copy {
   margin: 0;
   font-size: 0.9375rem;
@@ -629,13 +1020,40 @@
 }
 
 /* ==========================================================================
-   Chapter 5 — Monolith Colophon (Footer)
+   Chapter 5 — Monolith Colophon (Footer) + Desktop Curtain Reveal + 1-Pass Shimmer
    ========================================================================== */
 .colophon {
+  position: relative;
+  z-index: 1;
   width: 100%;
   background-color: var(--color-overview-bg);
   border-top: 1px solid var(--color-border-hairline);
   padding: clamp(72px, 9vw, 120px) clamp(24px, 6vw, 80px) 52px;
+}
+
+@media (min-width: 1025px) {
+  .colophon {
+    clip-path: inset(12% 0 0 0);
+    opacity: 0.4;
+    transform: translate3d(0, 18px, 0);
+    transition:
+      clip-path 920ms var(--ease-cinematic),
+      opacity 840ms var(--ease-cinematic),
+      transform 920ms var(--ease-cinematic);
+    will-change: clip-path, opacity, transform;
+  }
+
+  .colophon[data-revealed='true'] {
+    clip-path: inset(0% 0 0 0);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Single slow shimmer sweep on footer logo when revealed */
+.colophon__logo.niko-logo--shimmer .niko-logo__mask::after {
+  animation-iteration-count: 1;
+  animation-duration: 2.8s;
 }
 
 .colophon__inner {
@@ -756,7 +1174,14 @@
    Responsive <= 1024px & Mobile 390px
    ========================================================================== */
 @media (max-width: 1024px) {
-  .altitude-timeline,
+  .altitude-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .altitude-preview {
+    display: none;
+  }
+
   .hospitality-grid {
     margin-left: 0;
   }
@@ -811,12 +1236,23 @@
 @media (prefers-reduced-motion: reduce) {
   .chapter__inner,
   .material-showcase__img,
-  .light-frame__ambient {
+  .material-showcase__frame,
+  .light-frame__ambient,
+  .mask-reveal__text,
+  .colophon,
+  .altitude-preview__card {
     transition: opacity 160ms linear;
+    transform: none;
+    clip-path: none;
+  }
+
+  .chapter__watermark,
+  .material-showcase__parallax,
+  .material-card:nth-child(even) {
     transform: none;
   }
 
-  .material-card:nth-child(even) {
-    transform: none;
+  .material-card__swatch::after {
+    display: none;
   }
 }
