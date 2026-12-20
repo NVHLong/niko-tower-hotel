@@ -10,29 +10,26 @@ html,
 body,
 #root {
   margin: 0;
+  padding: 0;
+  width: 100%;
   min-height: 100%;
+  overflow-x: hidden;
 }
 
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--color-text-primary);
-  background-color: var(--color-bg-obsidian);
+  background-color: var(--color-bg-primary);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 .app-shell {
-  min-height: 100svh;
   width: 100%;
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(201, 169, 110, 0.07) 0%,
-      rgba(9, 11, 16, 0) 56%
-    ),
-    var(--color-bg-obsidian);
-  padding: var(--space-6) var(--space-8) var(--space-8);
+  min-height: 100svh;
+  background-color: var(--color-bg-primary);
 }
 
 .sr-only {
@@ -48,48 +45,6 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold-glow);
-  outline-offset: 3px;
-}
-
-@keyframes floorScreenEnter {
-  from {
-    opacity: 0;
-    transform: scale(0.99) translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-}
-
-@keyframes floorScreenFadeOnly {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.floor-screen-enter {
-  animation: floorScreenEnter 360ms var(--ease-cinematic) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .floor-screen-enter {
-    animation: floorScreenFadeOnly 120ms linear both;
-  }
-}
-
-@media (max-width: 1023px) {
-  .app-shell {
-    padding: var(--space-4) var(--space-6) var(--space-6);
-  }
-}
-
-@media (max-width: 767px) {
-  .app-shell {
-    padding: var(--space-4) var(--space-4) var(--space-6);
-  }
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 2px;
 }

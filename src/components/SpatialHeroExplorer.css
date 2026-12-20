@@ -1,0 +1,733 @@
+.spatial-hero {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  isolation: isolate;
+}
+
+/* Minimalist Top Bar */
+.spatial-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  height: 68px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  background: linear-gradient(
+    180deg,
+    rgba(12, 14, 19, 0.78) 0%,
+    rgba(12, 14, 19, 0.34) 68%,
+    rgba(12, 14, 19, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.spatial-topbar__brand {
+  pointer-events: auto;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.spatial-topbar__wordmark {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.spatial-topbar__nav {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spatial-topbar__link {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spatial-topbar__link:hover {
+  color: var(--color-text-primary);
+}
+
+.spatial-topbar__link[data-active='true'] {
+  color: var(--color-accent-light);
+}
+
+.spatial-topbar__reserve {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 18px;
+  margin-left: 6px;
+  background: rgba(18, 20, 26, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent-light);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spatial-topbar__reserve:hover {
+  background: rgba(201, 169, 110, 0.16);
+  color: var(--color-text-primary);
+  border-color: var(--color-accent-light);
+}
+
+/* Layer 1 Spatial Tower Stage (Image + 10 SVG Polygons locked together) */
+.tower-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 640ms var(--ease-cinematic);
+  will-change: transform;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tower-stage[data-floor-open='true'] {
+  transform: translate3d(-25%, -1.5%, 0) scale(1.12);
+}
+
+/* Pixel-locked 16:9 wrapper guarantees 0px drift between exterior WebP and SVG polygons at any aspect ratio */
+.tower-stage__scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 177.7778svh);
+  height: max(100svh, 56.25vw);
+  transform: translate3d(-50%, -50%, 0);
+}
+
+.tower-stage__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+.tower-stage__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+      ellipse 72% 72% at 50% 48%,
+      rgba(12, 14, 19, 0) 45%,
+      rgba(12, 14, 19, 0.48) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 14, 19, 0.25) 0%,
+      rgba(12, 14, 19, 0) 20%,
+      rgba(12, 14, 19, 0) 76%,
+      rgba(12, 14, 19, 0.68) 100%
+    );
+}
+
+.tower-stage__svg {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Resting State: polygons are nearly invisible (no CAD boxes) */
+.tower-band {
+  outline: none;
+}
+
+.tower-band[data-status='available'] {
+  cursor: pointer;
+}
+
+.tower-band[data-status='coming-soon'] {
+  cursor: default;
+}
+
+.tower-band__polygon {
+  fill: rgba(201, 169, 110, 0);
+  stroke: rgba(201, 169, 110, 0);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition:
+    opacity var(--duration-ui) var(--ease-architectural),
+    fill var(--duration-ui) var(--ease-architectural),
+    stroke var(--duration-ui) var(--ease-architectural);
+}
+
+.tower-band__slab {
+  fill: none;
+  stroke: var(--color-accent-light);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity var(--duration-ui) var(--ease-architectural);
+}
+
+/* Hover / Focus / Selected State: champagne-gold hairline + gentle warm fill */
+.tower-band[data-active='true'] .tower-band__polygon--primary-facade {
+  fill: rgba(201, 169, 110, 0.11);
+  stroke: rgba(229, 206, 161, 0.72);
+  stroke-width: 1.15;
+}
+
+.tower-band[data-active='true'] .tower-band__polygon--right-facade {
+  fill: rgba(201, 169, 110, 0.07);
+  stroke: rgba(229, 206, 161, 0.54);
+  stroke-width: 1;
+}
+
+.tower-band[data-active='true'] .tower-band__slab {
+  opacity: 0.92;
+}
+
+.tower-band[data-selected='true'] .tower-band__polygon--primary-facade {
+  fill: rgba(201, 169, 110, 0.16);
+  stroke: var(--color-accent-light);
+  stroke-width: 1.3;
+}
+
+.tower-band[data-selected='true'] .tower-band__polygon--right-facade {
+  fill: rgba(201, 169, 110, 0.1);
+  stroke: var(--color-accent);
+  stroke-width: 1.1;
+}
+
+.tower-band[data-selected='true'] .tower-band__slab {
+  opacity: 1;
+}
+
+.tower-band:focus-visible .tower-band__polygon {
+  stroke: var(--color-text-primary);
+  stroke-width: 1.6;
+}
+
+/* Gentle dim on the other 4 bands while hovering or viewing a floor */
+.tower-bands[data-has-active='true']
+  .tower-band[data-dimmed='true']
+  .tower-band__polygon {
+  fill: rgba(12, 16, 19, 0.34);
+  stroke: transparent;
+}
+
+/* Minimalist Floating Cursor Tooltip */
+.tower-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 28;
+  pointer-events: none;
+  padding: 7px 12px;
+  background: rgba(12, 16, 19, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(201, 169, 110, 0.36);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transition: opacity 160ms var(--ease-architectural);
+}
+
+.tower-tooltip__code {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent-light);
+}
+
+.tower-tooltip__sep {
+  color: rgba(201, 169, 110, 0.5);
+  font-size: 0.75rem;
+}
+
+.tower-tooltip__cue {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  color: var(--color-text-primary);
+}
+
+/* Dynamic SVG Hairline Connector (desktop >1024px only) */
+.spatial-connector {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  width: 100vw;
+  height: 100svh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 360ms var(--ease-cinematic) 180ms;
+}
+
+.spatial-connector[data-visible='true'] {
+  opacity: 1;
+}
+
+.spatial-connector__line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  stroke-opacity: 0.78;
+}
+
+.spatial-connector__dot {
+  fill: var(--color-accent-light);
+}
+
+/* Slim Frosted-Glass Bottom Booking Search Bar (anchored to Hero bottom) */
+.booking-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 26;
+  transform: translate3d(-50%, 0, 0);
+  width: min(calc(100vw - 40px), 840px);
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  align-items: center;
+  background: rgba(18, 20, 26, 0.74);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(201, 169, 110, 0.28);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.46);
+  transition:
+    opacity 320ms var(--ease-cinematic),
+    transform 320ms var(--ease-cinematic);
+}
+
+.booking-bar__field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 16px;
+  min-height: 54px;
+  border-right: 1px solid rgba(201, 169, 110, 0.16);
+}
+
+.booking-bar__label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.booking-bar__input {
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0.03em;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.booking-bar__input:focus {
+  outline: none;
+}
+
+.booking-bar__guests {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.booking-bar__stepper {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid rgba(201, 169, 110, 0.32);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.booking-bar__stepper:hover:not(:disabled) {
+  border-color: var(--color-accent-light);
+  color: var(--color-accent-light);
+}
+
+.booking-bar__stepper:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.booking-bar__guest-val {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  min-width: 58px;
+  text-align: center;
+}
+
+.booking-bar__submit {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 24px;
+  background: linear-gradient(
+    135deg,
+    var(--color-accent-light) 0%,
+    var(--color-accent) 60%,
+    var(--color-accent-dark) 100%
+  );
+  border: 0;
+  color: var(--color-text-on-gold);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.booking-bar__submit:hover {
+  opacity: 0.92;
+}
+
+/* Booking Drawer (State: booking_drawer) */
+.booking-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(9, 11, 14, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-cinematic);
+}
+
+.booking-drawer-backdrop[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.booking-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  width: min(100vw, 420px);
+  background: var(--color-overview-glass);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-left: 1px solid rgba(201, 169, 110, 0.28);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  transform: translate3d(100%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 420ms var(--ease-cinematic),
+    opacity 320ms var(--ease-cinematic);
+  will-change: transform, opacity;
+}
+
+.booking-drawer[data-open='true'] {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.booking-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(201, 169, 110, 0.18);
+}
+
+.booking-drawer__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-text-primary);
+}
+
+.booking-drawer__close {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+
+.booking-drawer__close:hover {
+  color: var(--color-accent-light);
+  border-color: rgba(201, 169, 110, 0.32);
+}
+
+.booking-drawer__suite {
+  padding: 14px 16px;
+  background: rgba(201, 169, 110, 0.08);
+  border: 1px solid rgba(201, 169, 110, 0.28);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.booking-drawer__suite-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.booking-drawer__suite-name {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  color: var(--color-text-primary);
+}
+
+.booking-drawer__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+}
+
+.booking-drawer__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.booking-drawer__field-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.booking-drawer__input {
+  min-height: 44px;
+  padding: 0 12px;
+  background: rgba(18, 20, 26, 0.72);
+  border: 1px solid rgba(201, 169, 110, 0.26);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color-scheme: dark;
+}
+
+.booking-drawer__confirm {
+  margin-top: auto;
+  appearance: none;
+  min-height: 48px;
+  width: 100%;
+  background: linear-gradient(
+    135deg,
+    var(--color-accent-light) 0%,
+    var(--color-accent) 55%,
+    var(--color-accent-dark) 100%
+  );
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-on-gold);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.booking-drawer__note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* Responsive <= 1024px (Tablet Landscape 1024x768 & Mobile 390x844) */
+@media (max-width: 1024px) {
+  .spatial-connector {
+    display: none;
+  }
+
+  .tower-stage[data-floor-open='true'] {
+    transform: translate3d(0, -10%, 0) scale(1.04);
+  }
+
+  .spatial-topbar {
+    padding: 0 16px;
+  }
+
+  .booking-bar[data-hidden='true'] {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-50%, 24px, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .spatial-topbar__wordmark {
+    display: none;
+  }
+
+  .spatial-topbar__link {
+    padding: 0 8px;
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+  }
+
+  .spatial-topbar__link--optional {
+    display: none;
+  }
+
+  .spatial-topbar__reserve {
+    padding: 0 12px;
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+  }
+
+  /* Center the tower shaft cleanly in portrait mobile viewports */
+  .tower-stage__scene {
+    transform: translate3d(-54%, -50%, 0);
+  }
+
+  .booking-bar {
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    grid-template-columns: 1fr 1fr;
+    border-radius: var(--radius-md);
+  }
+
+  .booking-bar__field {
+    padding: 8px 12px;
+    min-height: 48px;
+    border-bottom: 1px solid rgba(201, 169, 110, 0.14);
+  }
+
+  .booking-bar__field:nth-child(2) {
+    border-right: 0;
+  }
+
+  .booking-bar__field:nth-child(3) {
+    border-bottom: 0;
+  }
+
+  .booking-bar__submit {
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+  }
+
+  .tower-tooltip {
+    display: none;
+  }
+}
+
+/* Touch devices: gentle subtle hairline on available band so users discover tap target */
+@media (hover: none), (pointer: coarse) {
+  .tower-band[data-status='available'] .tower-band__slab {
+    opacity: 0.55;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .tower-stage,
+  .tower-stage[data-floor-open='true'] {
+    transition: opacity 140ms linear;
+  }
+
+  .booking-drawer,
+  .booking-drawer-backdrop,
+  .booking-bar,
+  .spatial-connector {
+    transition: opacity 140ms linear;
+  }
+}

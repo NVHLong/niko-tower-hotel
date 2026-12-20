@@ -5,14 +5,20 @@ export interface HotspotAnchor {
   readonly y: number
 }
 
+export type PinLabelDirection = 'up-left' | 'up-right' | 'down-left' | 'down-right'
+
 export interface FloorHotspotZone {
-  readonly id: string
+  readonly id: 'bedroom' | 'living-area' | 'bathroom' | (string & {})
   readonly name: string
   readonly requirement: ZoneRequirement
   /** SVG polygon vertex list calibrated to the floor viewBox coordinate space */
   readonly points: string
   /** Anchor coordinates strictly inside the polygon in viewBox units */
   readonly anchor: HotspotAnchor
+  /** Percentage pin coordinates (0-100) for hairline overview pins & Layer 2 zoom origin */
+  readonly pinAnchor: HotspotAnchor
+  /** Hairline leader direction so pin labels sit cleanly on dark background */
+  readonly pinLabelDirection: PinLabelDirection
   /** Concise English description of the zone boundary and fixtures */
   readonly scope: string
   /** Short spatial placement cue in English */

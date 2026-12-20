@@ -1,34 +1,43 @@
 :root {
   /* Dark Cinematic & Architectural Surfaces */
-  --color-bg-obsidian: #090b10;
-  --color-bg-twilight: #11151e;
-  --color-bg-elevated: #181d29;
-  --color-surface-glass: rgba(17, 21, 30, 0.78);
-  --color-border-subtle: #242b3a;
+  --color-bg-primary: #12141a;
+  --color-bg-obsidian: #0c0e13;
+  --color-bg-twilight: #161922;
+  --color-bg-elevated: #1c202c;
+  --color-overview-bg: #0c1013;
+  --color-overview-glass: rgba(12, 16, 19, 0.88);
+  --color-surface-glass: rgba(18, 20, 26, 0.76);
+  --color-border-subtle: rgba(242, 236, 225, 0.12);
 
-  /* Champagne Gold Accent System */
-  --color-gold-glow: #e8d2a6;
-  --color-gold-champagne: #c9a96e;
-  --color-gold-antique: #9b7c45;
-  --color-gold-halo: rgba(201, 169, 110, 0.16);
-  --color-gold-border: rgba(201, 169, 110, 0.38);
+  /* Champagne Gold Brand Accent System (Single Source of Truth) */
+  --color-gold: #c9a96e;
+  --color-accent: var(--color-gold);
+  --color-accent-light: #e5cea1;
+  --color-accent-dark: #a8864d;
+
+  /* Compatibility Aliases */
+  --color-gold-glow: var(--color-accent-light);
+  --color-gold-champagne: var(--color-accent);
+  --color-gold-antique: var(--color-accent-dark);
+  --color-gold-halo: rgba(201, 169, 110, 0.14);
+  --color-gold-border: rgba(201, 169, 110, 0.34);
 
   /* Hotspot State Fills & Strokes */
   --color-hotspot-default-fill: rgba(201, 169, 110, 0.04);
   --color-hotspot-default-stroke: rgba(201, 169, 110, 0.38);
-  --color-hotspot-hover-fill: rgba(232, 210, 166, 0.18);
-  --color-hotspot-hover-stroke: #e8d2a6;
-  --color-hotspot-selected-fill: rgba(201, 169, 110, 0.3);
-  --color-hotspot-selected-stroke: #f5e6c4;
-  --color-hotspot-selected-hover-fill: rgba(232, 210, 166, 0.36);
+  --color-hotspot-hover-fill: rgba(229, 206, 161, 0.16);
+  --color-hotspot-hover-stroke: var(--color-accent-light);
+  --color-hotspot-selected-fill: rgba(201, 169, 110, 0.24);
+  --color-hotspot-selected-stroke: var(--color-accent-light);
+  --color-hotspot-selected-hover-fill: rgba(229, 206, 161, 0.3);
   --color-hotspot-disabled-fill: rgba(150, 145, 135, 0.06);
   --color-hotspot-disabled-stroke: rgba(150, 145, 135, 0.28);
 
   /* Typography & Ink on Dark Surfaces */
-  --color-text-primary: #f5f1e8;
+  --color-text-primary: #f2ece1;
   --color-text-secondary: #bdb6a8;
-  --color-text-tertiary: #969187;
-  --color-text-on-gold: #111318;
+  --color-text-tertiary: #8c867a;
+  --color-text-on-gold: #12141a;
 
   /* Font Families */
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
@@ -36,11 +45,11 @@
     sans-serif;
 
   /* Type Scale */
-  --text-h1: clamp(1.625rem, 2.4vw, 2.375rem);
-  --text-h2: clamp(1.25rem, 1.8vw, 1.625rem);
+  --text-h1: clamp(1.5rem, 2.2vw, 2.25rem);
+  --text-h2: clamp(1.125rem, 1.5vw, 1.5rem);
   --text-body: 0.9375rem;
-  --text-eyebrow: 0.75rem;
-  --text-ui: 0.8125rem;
+  --text-eyebrow: 0.6875rem;
+  --text-ui: 0.75rem;
   --text-caption: 0.75rem;
 
   /* Spacing Scale */
@@ -54,6 +63,7 @@
   /* Radii */
   --radius-sm: 2px;
   --radius-md: 4px;
+  --radius-lg: 8px;
   --radius-pill: 9999px;
 
   /* Motion Tokens */
@@ -62,7 +72,7 @@
   --duration-micro: 180ms;
   --duration-ui: 300ms;
   --duration-crossfade: 340ms;
-  --duration-transition: 420ms;
+  --duration-transition: 620ms;
 
   /* Layout */
   --container-max: 1200px;
@@ -73,6 +83,6 @@
     --duration-micro: 0.01ms;
     --duration-ui: 0.01ms;
     --duration-crossfade: 120ms;
-    --duration-transition: 120ms;
+    --duration-transition: 140ms;
   }
 }

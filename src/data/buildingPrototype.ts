@@ -1,4 +1,5 @@
 import type { BuildingExplorerConfig } from '../types/building'
+import { assetUrl } from '../utils/assetUrl'
 
 /**
  * 2.5D Hybrid Building Explorer configuration (Task 08H).
@@ -21,10 +22,10 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
   viewTitle: '2.5D Building Explorer',
   viewSubtitle:
     'Interactive architectural facade · Select an available Master Floor band to enter its Floor Overview.',
-  backgroundImageSrc: '/media/exterior-floor-selector.webp',
+  backgroundImageSrc: assetUrl('media/exterior-floor-selector.webp'),
   backgroundImageAlt:
     'NIKO Tower Hotel nighttime Golden Luxury three-quarter exterior architectural elevation with illuminated rooftop pergola, curved corner balconies, and horizontal slab bands.',
-  missingAssetPath: '/media/exterior-floor-selector.webp',
+  missingAssetPath: assetUrl('media/exterior-floor-selector.webp'),
   viewBoxWidth: 1600,
   viewBoxHeight: 900,
   bands: [
@@ -32,9 +33,9 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       id: 'band-master-05',
       floorId: 'floor-master-05',
       masterFloorId: 'master-05',
-      code: 'Master 05',
+      code: '05',
       category: 'Signature Suite',
-      identityCue: 'Flagship architectural statement & panoramic view',
+      identityCue: 'Private Preview Soon',
       status: 'coming-soon',
       polygons: [
         {
@@ -57,9 +58,9 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       id: 'band-master-04',
       floorId: 'floor-master-04',
       masterFloorId: 'master-04',
-      code: 'Master 04',
+      code: '04',
       category: 'Premium Suite',
-      identityCue: 'Distinct living and sleeping zones',
+      identityCue: 'Private Preview Soon',
       status: 'coming-soon',
       polygons: [
         {
@@ -82,9 +83,9 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       id: 'band-master-03',
       floorId: 'floor-master-03',
       masterFloorId: 'master-03',
-      code: 'Master 03',
+      code: '03',
       category: 'Executive',
-      identityCue: 'Contemporary work and lounge clarity',
+      identityCue: 'Private Preview Soon',
       status: 'coming-soon',
       polygons: [
         {
@@ -107,9 +108,9 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       id: 'band-master-02',
       floorId: 'floor-master-02',
       masterFloorId: 'master-02',
-      code: 'Master 02',
+      code: '02',
       category: 'Deluxe',
-      identityCue: 'Open modern stone and timber balance',
+      identityCue: 'Private Preview Soon',
       status: 'coming-soon',
       polygons: [
         {
@@ -132,10 +133,9 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       id: 'band-master-01',
       floorId: 'floor-master-01',
       masterFloorId: 'master-01',
-      code: 'Master 01',
+      code: '01',
       category: 'Superior',
-      identityCue:
-        'Modern Warm Luxury · Interactive Floor Overview & 3 Room Details',
+      identityCue: 'Warm Minimalism',
       status: 'available',
       polygons: [
         {

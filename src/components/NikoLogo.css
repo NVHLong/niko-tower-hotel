@@ -1,0 +1,110 @@
+.niko-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  aspect-ratio: 462 / 502;
+  user-select: none;
+}
+
+.niko-logo__mask {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  mask-mode: alpha;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.niko-logo--gold .niko-logo__mask {
+  background: linear-gradient(
+    135deg,
+    var(--color-accent-light) 0%,
+    var(--color-accent) 52%,
+    var(--color-accent-dark) 100%
+  );
+}
+
+.niko-logo--ivory .niko-logo__mask {
+  background: var(--color-text-primary);
+}
+
+.niko-logo--adaptive .niko-logo__mask {
+  background: currentColor;
+}
+
+.niko-logo--shimmer .niko-logo__mask {
+  background: linear-gradient(
+    135deg,
+    var(--color-accent-light) 0%,
+    var(--color-accent) 50%,
+    var(--color-accent-dark) 100%
+  );
+}
+
+.niko-logo--shimmer .niko-logo__mask::after {
+  content: '';
+  position: absolute;
+  inset: -15% -60%;
+  background: linear-gradient(
+    112deg,
+    rgba(242, 236, 225, 0) 36%,
+    rgba(242, 236, 225, 0.62) 50%,
+    rgba(242, 236, 225, 0) 64%
+  );
+  transform: translate3d(-65%, 0, 0);
+  animation: nikoLogoShimmer 3.6s var(--ease-cinematic) infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+@keyframes nikoLogoShimmer {
+  0%,
+  18% {
+    transform: translate3d(-65%, 0, 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    transform: translate3d(65%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.niko-logo__fallback-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.niko-logo__fallback-text {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-accent-light);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .niko-logo--shimmer .niko-logo__mask::after {
+    animation: none;
+    opacity: 0;
+    transform: none;
+  }
+}
