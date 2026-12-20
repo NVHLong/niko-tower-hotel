@@ -175,7 +175,7 @@ export function FloorFloatingWindow({
         <header className="floor-window__header">
           <div className="floor-window__heading">
             <h2 className="floor-window__title">
-              {floor.code} &middot; {floor.category.toUpperCase()}
+              Residence {floor.code} &middot; {floor.category}
             </h2>
             <span className="floor-window__subtitle">
               {floor.designDirection}
@@ -186,7 +186,7 @@ export function FloorFloatingWindow({
             type="button"
             className="floor-window__close"
             onClick={onClose}
-            aria-label="Close suite window"
+            aria-label="Close residence gallery"
           >
             &times;
           </button>
@@ -294,7 +294,7 @@ export function FloorFloatingWindow({
                       strokeLinejoin="round"
                     />
                   </svg>
-                  <span>Expand</span>
+                  <span>Full View</span>
                 </button>
 
                 {activeZone ? (
@@ -348,7 +348,7 @@ export function FloorFloatingWindow({
             className="floor-window__select-cta"
             onClick={onSelectRoomForBooking}
           >
-            Select This Room &rarr;
+            Reserve This Suite &rarr;
           </button>
         </footer>
       </aside>

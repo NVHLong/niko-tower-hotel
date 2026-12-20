@@ -1,54 +1,57 @@
 :root {
-  /* Dark Cinematic & Architectural Surfaces */
-  --color-bg-primary: #12141a;
-  --color-bg-obsidian: #0c0e13;
-  --color-bg-twilight: #161922;
-  --color-bg-elevated: #1c202c;
+  /* Deep Warm Obsidian Surfaces */
+  --color-bg-primary: #0a0b0d;
+  --color-bg-obsidian: #08090b;
+  --color-bg-twilight: #0f1013;
+  --color-bg-elevated: #14161b;
   --color-overview-bg: #0c1013;
-  --color-overview-glass: rgba(12, 16, 19, 0.88);
-  --color-surface-glass: rgba(18, 20, 26, 0.76);
-  --color-border-subtle: rgba(242, 236, 225, 0.12);
+  --color-overview-glass: rgba(12, 16, 19, 0.95);
+  --color-surface-glass: rgba(10, 11, 13, 0.78);
 
-  /* Champagne Gold Brand Accent System (Single Source of Truth) */
+  /* Quiet Structural Hairlines (Replaces boxed gold frames) */
+  --color-border-hairline: rgba(242, 236, 225, 0.09);
+  --color-border-subtle: rgba(242, 236, 225, 0.08);
+  --color-border-strong: rgba(242, 236, 225, 0.16);
+
+  /* Restrained Champagne Gold Accent (~5% viewport discipline) */
   --color-gold: #c9a96e;
   --color-accent: var(--color-gold);
   --color-accent-light: #e5cea1;
-  --color-accent-dark: #a8864d;
+  --color-accent-dark: #9c7d48;
 
   /* Compatibility Aliases */
   --color-gold-glow: var(--color-accent-light);
   --color-gold-champagne: var(--color-accent);
   --color-gold-antique: var(--color-accent-dark);
-  --color-gold-halo: rgba(201, 169, 110, 0.14);
-  --color-gold-border: rgba(201, 169, 110, 0.34);
+  --color-gold-halo: rgba(201, 169, 110, 0.08);
+  --color-gold-border: rgba(201, 169, 110, 0.24);
 
   /* Hotspot State Fills & Strokes */
-  --color-hotspot-default-fill: rgba(201, 169, 110, 0.04);
-  --color-hotspot-default-stroke: rgba(201, 169, 110, 0.38);
-  --color-hotspot-hover-fill: rgba(229, 206, 161, 0.16);
+  --color-hotspot-default-fill: rgba(201, 169, 110, 0.03);
+  --color-hotspot-default-stroke: rgba(201, 169, 110, 0.28);
+  --color-hotspot-hover-fill: rgba(229, 206, 161, 0.12);
   --color-hotspot-hover-stroke: var(--color-accent-light);
-  --color-hotspot-selected-fill: rgba(201, 169, 110, 0.24);
+  --color-hotspot-selected-fill: rgba(201, 169, 110, 0.18);
   --color-hotspot-selected-stroke: var(--color-accent-light);
-  --color-hotspot-selected-hover-fill: rgba(229, 206, 161, 0.3);
-  --color-hotspot-disabled-fill: rgba(150, 145, 135, 0.06);
-  --color-hotspot-disabled-stroke: rgba(150, 145, 135, 0.28);
+  --color-hotspot-selected-hover-fill: rgba(229, 206, 161, 0.22);
+  --color-hotspot-disabled-fill: rgba(150, 145, 135, 0.04);
+  --color-hotspot-disabled-stroke: rgba(150, 145, 135, 0.2);
 
   /* Typography & Ink on Dark Surfaces */
   --color-text-primary: #f2ece1;
-  --color-text-secondary: #bdb6a8;
-  --color-text-tertiary: #8c867a;
-  --color-text-on-gold: #12141a;
+  --color-text-secondary: #b5aea0;
+  --color-text-tertiary: #7d776b;
+  --color-text-on-gold: #0a0b0d;
 
-  /* Font Families */
+  /* Editorial Font Families */
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Type Scale */
-  --text-h1: clamp(1.5rem, 2.2vw, 2.25rem);
-  --text-h2: clamp(1.125rem, 1.5vw, 1.5rem);
+  --text-h1: clamp(2rem, 3.2vw, 3.25rem);
+  --text-h2: clamp(1.375rem, 2vw, 1.875rem);
   --text-body: 0.9375rem;
-  --text-eyebrow: 0.6875rem;
+  --text-eyebrow: 0.625rem;
   --text-ui: 0.75rem;
   --text-caption: 0.75rem;
 
@@ -60,29 +63,31 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Radii */
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 8px;
+  /* Sharp Architectural Radii */
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
   --radius-pill: 9999px;
 
-  /* Motion Tokens */
-  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-architectural: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-micro: 180ms;
-  --duration-ui: 300ms;
-  --duration-crossfade: 340ms;
-  --duration-transition: 620ms;
+  /* Weighted Luxury Motion Tokens */
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-architectural: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --duration-micro: 240ms;
+  --duration-ui: 420ms;
+  --duration-crossfade: 480ms;
+  --duration-transition: 820ms;
+  --duration-reveal: 960ms;
 
   /* Layout */
-  --container-max: 1200px;
+  --container-max: 1240px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-micro: 0.01ms;
     --duration-ui: 0.01ms;
-    --duration-crossfade: 120ms;
-    --duration-transition: 140ms;
+    --duration-crossfade: 140ms;
+    --duration-transition: 160ms;
+    --duration-reveal: 160ms;
   }
 }

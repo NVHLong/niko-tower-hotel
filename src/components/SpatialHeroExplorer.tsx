@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { useBooking } from '../context/BookingContext'
+import { getLocalTodayIso } from '../services/bookingService'
 import type {
   BuildingExplorerConfig,
   BuildingFloorBand,
 } from '../types/building'
 import type { MasterFloorOverviewConfig } from '../types/floor'
+import { BookingDrawer } from './BookingDrawer'
 import { FloorFloatingWindow } from './FloorFloatingWindow'
 import { NikoLogo } from './NikoLogo'
 import './SpatialHeroExplorer.css'
@@ -22,16 +24,6 @@ interface ConnectorCoords {
   readonly y2: number
   readonly midX: number
 }
-
-interface TooltipState {
-  readonly band: BuildingFloorBand
-  readonly x: number
-  readonly y: number
-}
-
-// ADJUST AMBIENT ANCHOR IF NEEDED (percentage coordinates in 1600x900 exterior scene)
-const PERGOLA_GLOW_ANCHOR = { left: '52.5%', top: '14.5%' } as const
-const LOBBY_GLOW_ANCHOR = { left: '52.8%', top: '79.5%' } as const
 
 export function SpatialHeroExplorer({
   config,
@@ -51,27 +43,24 @@ export function SpatialHeroExplorer({
     selectZone,
     closeFloor,
     openBookingDrawer,
-    closeBookingDrawer,
   } = useBooking()
 
   const [hoveredMasterId, setHoveredMasterId] = useState<string | null>(null)
   const [focusedMasterId, setFocusedMasterId] = useState<string | null>(null)
-  const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [connector, setConnector] = useState<ConnectorCoords | null>(null)
-  const [reservationSent, setReservationSent] = useState(false)
 
+  const todayIso = getLocalTodayIso()
   const windowRef = useRef<HTMLElement | null>(null)
   const tiltRef = useRef<HTMLDivElement | null>(null)
   const anchorRefs = useRef<Record<string, SVGCircleElement | null>>({})
 
-  // Perspective Depth Tilt rAF lerp state (zero React re-renders per mouse move)
-  const tiltTargetRef = useRef({ tiltX: 0, tiltY: 0, panX: 0, panY: 0 })
-  const tiltCurrentRef = useRef({ tiltX: 0, tiltY: 0, panX: 0, panY: 0 })
+  // Restrained architectural tilt (±0.4deg max, zero jumpy pan)
+  const tiltTargetRef = useRef({ tiltX: 0, tiltY: 0 })
+  const tiltCurrentRef = useRef({ tiltX: 0, tiltY: 0 })
   const tiltRafRef = useRef<number | null>(null)
 
   const isFloorOpen =
     viewState === 'floor_open' || viewState === 'zone_detail'
-  const isBookingOpen = viewState === 'booking_drawer'
 
   const activeFloorConfig: MasterFloorOverviewConfig =
     (selectedFloorId && floorRegistry[selectedFloorId]) ||
@@ -92,6 +81,13 @@ export function SpatialHeroExplorer({
     ? config.bands.findIndex((b) => b.id === highlightedBand.id)
     : -1
 
+  // Track last hovered/focused band so readout crossfade stays graceful
+  const lastReadoutBandRef = useRef<BuildingFloorBand>(activeBand)
+  if (highlightedBand) {
+    lastReadoutBandRef.current = highlightedBand
+  }
+  const readoutBand = highlightedBand ?? lastReadoutBandRef.current
+
   const originX = (activeBand.anchor.x / config.viewBoxWidth) * 100
   const originY = (activeBand.anchor.y / config.viewBoxHeight) * 100
 
@@ -107,33 +103,23 @@ export function SpatialHeroExplorer({
 
       const curr = tiltCurrentRef.current
       const target = tiltTargetRef.current
-      const ease = 0.09
+      const ease = 0.065
 
       curr.tiltX += (target.tiltX - curr.tiltX) * ease
       curr.tiltY += (target.tiltY - curr.tiltY) * ease
-      curr.panX += (target.panX - curr.panX) * ease
-      curr.panY += (target.panY - curr.panY) * ease
 
       node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
       node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
-      node.style.setProperty('--pan-x', `${curr.panX.toFixed(2)}px`)
-      node.style.setProperty('--pan-y', `${curr.panY.toFixed(2)}px`)
 
       const settled =
-        Math.abs(target.tiltX - curr.tiltX) < 0.002 &&
-        Math.abs(target.tiltY - curr.tiltY) < 0.002 &&
-        Math.abs(target.panX - curr.panX) < 0.02 &&
-        Math.abs(target.panY - curr.panY) < 0.02
+        Math.abs(target.tiltX - curr.tiltX) < 0.001 &&
+        Math.abs(target.tiltY - curr.tiltY) < 0.001
 
       if (settled) {
         curr.tiltX = target.tiltX
         curr.tiltY = target.tiltY
-        curr.panX = target.panX
-        curr.panY = target.panY
         node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
         node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
-        node.style.setProperty('--pan-x', `${curr.panX.toFixed(2)}px`)
-        node.style.setProperty('--pan-y', `${curr.panY.toFixed(2)}px`)
         tiltRafRef.current = null
         return
       }
@@ -144,10 +130,10 @@ export function SpatialHeroExplorer({
     tiltRafRef.current = window.requestAnimationFrame(step)
   }, [])
 
-  // Smoothly return tilt to neutral 0deg whenever entering floor_open / zone_detail / booking_drawer
+  // Smoothly return tilt to neutral 0deg when leaving hero
   useEffect(() => {
     if (viewState !== 'hero') {
-      tiltTargetRef.current = { tiltX: 0, tiltY: 0, panX: 0, panY: 0 }
+      tiltTargetRef.current = { tiltX: 0, tiltY: 0 }
       startTiltLoop()
     }
   }, [viewState, startTiltLoop])
@@ -177,20 +163,18 @@ export function SpatialHeroExplorer({
     const normY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
 
     tiltTargetRef.current = {
-      tiltX: -normY * 1.15,
-      tiltY: normX * 1.15,
-      panX: -normX * 7,
-      panY: -normY * 5,
+      tiltX: -normY * 0.4,
+      tiltY: normX * 0.4,
     }
     startTiltLoop()
   }
 
   const handleHeroPointerLeave = () => {
-    tiltTargetRef.current = { tiltX: 0, tiltY: 0, panX: 0, panY: 0 }
+    tiltTargetRef.current = { tiltX: 0, tiltY: 0 }
     startTiltLoop()
   }
 
-  // Measure SVG hairline connector between active floor band right edge and floating window left edge (>1024px)
+  // Measure SVG hairline connector between active floor band right edge and gallery drawer left edge (>1024px)
   const updateConnector = useCallback(() => {
     if (
       typeof window === 'undefined' ||
@@ -220,7 +204,7 @@ export function SpatialHeroExplorer({
     const y1 = anchorRect.top + anchorRect.height / 2
     const x2 = winRect.left
     const y2 = Math.min(Math.max(y1, winRect.top + 64), winRect.bottom - 64)
-    const midX = x1 + (x2 - x1) * 0.45
+    const midX = x1 + (x2 - x1) * 0.48
 
     if (x2 > x1 + 12) {
       setConnector({ x1, y1, x2, y2, midX })
@@ -239,7 +223,7 @@ export function SpatialHeroExplorer({
     const start = performance.now()
     const trackDuringTransition = (now: number) => {
       updateConnector()
-      if (now - start < 720) {
+      if (now - start < 920) {
         rafId = window.requestAnimationFrame(trackDuringTransition)
       }
     }
@@ -261,37 +245,9 @@ export function SpatialHeroExplorer({
     }
   }, [isFloorOpen, updateConnector])
 
-  // Close Booking Drawer on Escape
-  useEffect(() => {
-    if (!isBookingOpen) return
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        closeBookingDrawer()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isBookingOpen, closeBookingDrawer])
-
-  const handleBandPointerMove = (
-    event: PointerEvent<SVGGElement>,
-    band: BuildingFloorBand,
-  ) => {
-    if (event.pointerType === 'touch' || isFloorOpen) return
-    const maxX = typeof window !== 'undefined' ? window.innerWidth - 280 : 1000
-    const maxY = typeof window !== 'undefined' ? window.innerHeight - 80 : 800
-    setTooltip({
-      band,
-      x: Math.min(event.clientX + 18, maxX),
-      y: Math.min(Math.max(event.clientY - 18, 76), maxY),
-    })
-  }
-
   const handleBandClick = (band: BuildingFloorBand) => {
     if (band.status !== 'available') return
     if (!floorRegistry[band.masterFloorId]) return
-    setTooltip(null)
     setHoveredMasterId(null)
     selectFloor(band.masterFloorId)
   }
@@ -382,17 +338,14 @@ export function SpatialHeroExplorer({
           <button
             type="button"
             className="spatial-topbar__reserve"
-            onClick={() => {
-              setReservationSent(false)
-              openBookingDrawer()
-            }}
+            onClick={() => openBookingDrawer()}
           >
             Reserve
           </button>
         </nav>
       </header>
 
-      {/* Layer 1 Zoom Stage: Exterior WebP + Ambient Atmosphere + 10 Calibrated SVG Polygons */}
+      {/* Layer 1 Zoom Stage: Exterior WebP + Quiet Mist + 10 Calibrated SVG Polygons */}
       <div
         className="tower-stage"
         data-floor-open={isFloorOpen ? 'true' : 'false'}
@@ -422,18 +375,9 @@ export function SpatialHeroExplorer({
               ) : null}
             </div>
 
-            {/* Ambient Architectural Atmosphere: slow mist + pergola & lobby light breathing */}
             <div className="tower-atmosphere" aria-hidden="true">
               <span className="tower-atmosphere__mist tower-atmosphere__mist--upper" />
               <span className="tower-atmosphere__mist tower-atmosphere__mist--mid" />
-              <span
-                className="tower-atmosphere__glow tower-atmosphere__glow--pergola"
-                style={PERGOLA_GLOW_ANCHOR}
-              />
-              <span
-                className="tower-atmosphere__glow tower-atmosphere__glow--lobby"
-                style={LOBBY_GLOW_ANCHOR}
-              />
             </div>
 
             <div className="tower-stage__vignette" aria-hidden="true" />
@@ -444,13 +388,10 @@ export function SpatialHeroExplorer({
               preserveAspectRatio="xMidYMid meet"
               role="group"
               aria-label="NIKO Tower interactive floor levels"
-              onPointerLeave={() => {
-                setHoveredMasterId(null)
-                setTooltip(null)
-              }}
+              onPointerLeave={() => setHoveredMasterId(null)}
             >
               <defs>
-                {/* Warm interior architectural light bloom strongest at the curved corner seam (x=859) */}
+                {/* Restrained warm tungsten architectural light bloom */}
                 <linearGradient
                   id="interior-bloom-primary"
                   x1="100%"
@@ -458,10 +399,10 @@ export function SpatialHeroExplorer({
                   x2="0%"
                   y2="52%"
                 >
-                  <stop offset="0%" stopColor="#FFF0D1" stopOpacity="0.62" />
-                  <stop offset="36%" stopColor="#E5CEA1" stopOpacity="0.42" />
-                  <stop offset="72%" stopColor="#C9A96E" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#9B743B" stopOpacity="0.06" />
+                  <stop offset="0%" stopColor="#F3E2C6" stopOpacity="0.38" />
+                  <stop offset="38%" stopColor="#D6B98A" stopOpacity="0.24" />
+                  <stop offset="76%" stopColor="#A98552" stopOpacity="0.11" />
+                  <stop offset="100%" stopColor="#8C6A3E" stopOpacity="0.03" />
                 </linearGradient>
 
                 <linearGradient
@@ -471,10 +412,10 @@ export function SpatialHeroExplorer({
                   x2="100%"
                   y2="55%"
                 >
-                  <stop offset="0%" stopColor="#F5DFB5" stopOpacity="0.54" />
-                  <stop offset="42%" stopColor="#C9A96E" stopOpacity="0.28" />
-                  <stop offset="80%" stopColor="#9B743B" stopOpacity="0.12" />
-                  <stop offset="100%" stopColor="#9B743B" stopOpacity="0.03" />
+                  <stop offset="0%" stopColor="#EAD5B2" stopOpacity="0.32" />
+                  <stop offset="44%" stopColor="#BFA06F" stopOpacity="0.17" />
+                  <stop offset="82%" stopColor="#8C6A3E" stopOpacity="0.07" />
+                  <stop offset="100%" stopColor="#8C6A3E" stopOpacity="0.02" />
                 </linearGradient>
 
                 <linearGradient
@@ -484,10 +425,10 @@ export function SpatialHeroExplorer({
                   x2="100%"
                   y2="0%"
                 >
-                  <stop offset="0%" stopColor="#9B743B" stopOpacity="0.25" />
-                  <stop offset="44%" stopColor="#FFF0D1" stopOpacity="0.95" />
-                  <stop offset="72%" stopColor="#C9A96E" stopOpacity="0.62" />
-                  <stop offset="100%" stopColor="#9B743B" stopOpacity="0.18" />
+                  <stop offset="0%" stopColor="#8C6A3E" stopOpacity="0.14" />
+                  <stop offset="46%" stopColor="#F3E2C6" stopOpacity="0.68" />
+                  <stop offset="74%" stopColor="#C9A96E" stopOpacity="0.38" />
+                  <stop offset="100%" stopColor="#8C6A3E" stopOpacity="0.1" />
                 </linearGradient>
 
                 <filter
@@ -497,7 +438,7 @@ export function SpatialHeroExplorer({
                   width="124%"
                   height="136%"
                 >
-                  <feGaussianBlur stdDeviation="4" result="softGlow" />
+                  <feGaussianBlur stdDeviation="3.2" result="softGlow" />
                   <feMerge>
                     <feMergeNode in="softGlow" />
                     <feMergeNode in="SourceGraphic" />
@@ -511,10 +452,9 @@ export function SpatialHeroExplorer({
                   width="116%"
                   height="116%"
                 >
-                  <feGaussianBlur stdDeviation="3.5" />
+                  <feGaussianBlur stdDeviation="4" />
                 </filter>
 
-                {/* Spotlight mask: softly dims everything outside the hovered/selected floor band */}
                 <mask id="tower-spotlight-mask">
                   <rect
                     x="0"
@@ -537,7 +477,6 @@ export function SpatialHeroExplorer({
                 </mask>
               </defs>
 
-              {/* Soft nocturnal spotlight dim overlay outside the illuminated floor band */}
               <rect
                 className="tower-spotlight-dim"
                 data-active={hasActiveBand ? 'true' : 'false'}
@@ -577,18 +516,11 @@ export function SpatialHeroExplorer({
                       onPointerEnter={(event) => {
                         if (event.pointerType === 'touch') return
                         setHoveredMasterId(band.masterFloorId)
-                        handleBandPointerMove(event, band)
                       }}
-                      onPointerMove={(event) =>
-                        handleBandPointerMove(event, band)
-                      }
                       onPointerLeave={(event) => {
                         if (event.pointerType === 'touch') return
                         setHoveredMasterId((curr) =>
                           curr === band.masterFloorId ? null : curr,
-                        )
-                        setTooltip((curr) =>
-                          curr?.band.id === band.id ? null : curr,
                         )
                       }}
                       onFocus={() => setFocusedMasterId(band.masterFloorId)}
@@ -619,7 +551,6 @@ export function SpatialHeroExplorer({
                         pointerEvents="none"
                       />
 
-                      {/* Invisible measurement anchor at right facade edge for dynamic hairline connector */}
                       <circle
                         ref={(node) => {
                           anchorRefs.current[band.masterFloorId] = node
@@ -640,7 +571,42 @@ export function SpatialHeroExplorer({
         </div>
       </div>
 
-      {/* Vertical Architectural Elevation Ruler (Desktop >1024px, z-index: 18) */}
+      {/* Editorial Hero Anchor (single <h1>) & Fixed Floor Readout in Calm Left Space */}
+      <div
+        className="hero-editorial"
+        data-hidden={isFloorOpen ? 'true' : 'false'}
+      >
+        <div
+          className="hero-editorial__rest"
+          data-active={hasActiveBand ? 'false' : 'true'}
+        >
+          <p className="hero-editorial__eyebrow">The Residences</p>
+          <h1 className="hero-editorial__headline">
+            NIKO Tower
+            <br />
+            <em>Vertical Sanctuary</em>
+          </h1>
+          <p className="hero-editorial__hint">
+            Select an elevation to enter
+          </p>
+        </div>
+
+        <div
+          className="hero-editorial__readout"
+          data-active={hasActiveBand ? 'true' : 'false'}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="hero-editorial__numeral">{readoutBand.code}</span>
+          <span className="hero-editorial__rule" aria-hidden="true" />
+          <span className="hero-editorial__suite">
+            {readoutBand.category}
+          </span>
+          <span className="hero-editorial__cue">{readoutBand.identityCue}</span>
+        </div>
+      </div>
+
+      {/* Whisper-thin Vertical Elevation Ruler (Desktop >1024px, z-index: 18) */}
       <nav
         className="elevation-ruler"
         aria-label="Tower elevation levels"
@@ -651,7 +617,7 @@ export function SpatialHeroExplorer({
           className="elevation-ruler__indicator"
           data-visible={highlightedIndex >= 0 ? 'true' : 'false'}
           style={{
-            transform: `translate3d(0, ${Math.max(0, highlightedIndex) * 46 + 8}px, 0)`,
+            transform: `translate3d(0, ${Math.max(0, highlightedIndex) * 44 + 11}px, 0)`,
           }}
           aria-hidden="true"
         />
@@ -689,34 +655,11 @@ export function SpatialHeroExplorer({
               >
                 <span className="elevation-ruler__tick" aria-hidden="true" />
                 <span className="elevation-ruler__code">{band.code}</span>
-                <span className="elevation-ruler__cat">{band.category}</span>
               </button>
             )
           })}
         </div>
       </nav>
-
-      {/* Minimalist Cursor Tooltip (State: hero) */}
-      {tooltip && !isFloorOpen ? (
-        <div
-          className="tower-tooltip"
-          style={{
-            transform: `translate3d(${tooltip.x}px, ${tooltip.y}px, 0)`,
-          }}
-          role="status"
-          aria-live="polite"
-        >
-          <span className="tower-tooltip__code">
-            {tooltip.band.code} &middot; {tooltip.band.category.toUpperCase()}
-          </span>
-          <span className="tower-tooltip__sep" aria-hidden="true">
-            &mdash;
-          </span>
-          <span className="tower-tooltip__cue">
-            {tooltip.band.identityCue}
-          </span>
-        </div>
-      ) : null}
 
       {/* Dynamic SVG Hairline Connector (desktop >1024px only) */}
       <svg
@@ -734,19 +677,19 @@ export function SpatialHeroExplorer({
               className="spatial-connector__dot"
               cx={connector.x1}
               cy={connector.y1}
-              r={2.5}
+              r={2}
             />
             <circle
               className="spatial-connector__dot"
               cx={connector.x2}
               cy={connector.y2}
-              r={2.5}
+              r={2}
             />
           </>
         ) : null}
       </svg>
 
-      {/* Right Floating Window (Desktop) / Bottom Sheet (<=1024px) */}
+      {/* Frameless Right Gallery Drawer (Desktop) / Bottom Sheet (<=1024px) */}
       <FloorFloatingWindow
         floor={activeFloorConfig}
         isOpen={isFloorOpen}
@@ -754,144 +697,48 @@ export function SpatialHeroExplorer({
         windowRef={windowRef}
         onSelectZone={selectZone}
         onClose={closeFloor}
-        onSelectRoomForBooking={() => {
-          setReservationSent(false)
-          openBookingDrawer(activeFloorConfig.id)
-        }}
+        onSelectRoomForBooking={() => openBookingDrawer(activeFloorConfig.id)}
       />
 
-      {/* Slim Frosted-Glass Bottom Booking Search Bar */}
-      <form
-        className="booking-bar"
-        data-hidden={isFloorOpen ? 'true' : 'false'}
-        aria-label="Suite availability search"
-        onSubmit={(event) => {
-          event.preventDefault()
-          handleFindSuite()
-        }}
-      >
-        <label className="booking-bar__field">
-          <span className="booking-bar__label">Check-In</span>
-          <input
-            type="date"
-            className="booking-bar__input"
-            value={checkIn}
-            onChange={(event) => setCheckIn(event.target.value)}
-            aria-label="Check-in date"
-          />
-        </label>
-
-        <label className="booking-bar__field">
-          <span className="booking-bar__label">Check-Out</span>
-          <input
-            type="date"
-            className="booking-bar__input"
-            value={checkOut}
-            min={checkIn || undefined}
-            onChange={(event) => setCheckOut(event.target.value)}
-            aria-label="Check-out date"
-          />
-        </label>
-
-        <div className="booking-bar__field">
-          <span className="booking-bar__label">Guests</span>
-          <div className="booking-bar__guests">
-            <button
-              type="button"
-              className="booking-bar__stepper"
-              disabled={guests <= 1}
-              onClick={() => setGuests(guests - 1)}
-              aria-label="Decrease guests"
-            >
-              &minus;
-            </button>
-            <span className="booking-bar__guest-val">
-              {guests} {guests === 1 ? 'Guest' : 'Guests'}
-            </span>
-            <button
-              type="button"
-              className="booking-bar__stepper"
-              disabled={guests >= 6}
-              onClick={() => setGuests(guests + 1)}
-              aria-label="Increase guests"
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        <button type="submit" className="booking-bar__submit">
-          Find a Suite
-        </button>
-      </form>
-
-      {/* Booking Drawer (State: booking_drawer) */}
+      {/* Frameless Bottom-Gradient Booking Search Bar */}
       <div
-        className="booking-drawer-backdrop"
-        data-open={isBookingOpen ? 'true' : 'false'}
-        onClick={closeBookingDrawer}
-        aria-hidden={!isBookingOpen}
-      />
-      <aside
-        className="booking-drawer"
-        data-open={isBookingOpen ? 'true' : 'false'}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Suite reservation inquiry"
-        aria-hidden={!isBookingOpen}
-        inert={!isBookingOpen}
+        className="booking-bar-veil"
+        data-hidden={isFloorOpen ? 'true' : 'false'}
       >
-        <header className="booking-drawer__header">
-          <h2 className="booking-drawer__title">Private Reservation</h2>
-          <button
-            type="button"
-            className="booking-drawer__close"
-            onClick={closeBookingDrawer}
-            aria-label="Close reservation drawer"
-          >
-            &times;
-          </button>
-        </header>
-
-        <div className="booking-drawer__suite">
-          <span className="booking-drawer__suite-label">Selected Residence</span>
-          <span className="booking-drawer__suite-name">
-            {selectedFloorId
-              ? `${activeFloorConfig.code} · ${activeFloorConfig.category} — ${activeFloorConfig.designDirection}`
-              : '01 · Superior — Warm Minimalism'}
-          </span>
-        </div>
-
         <form
-          className="booking-drawer__form"
+          className="booking-bar"
+          aria-label="Suite availability search"
           onSubmit={(event) => {
             event.preventDefault()
-            setReservationSent(true)
+            handleFindSuite()
           }}
         >
-          <label className="booking-drawer__row">
-            <span className="booking-drawer__field-label">Check-In</span>
+          <label className="booking-bar__field">
+            <span className="booking-bar__label">Check-In</span>
             <input
               type="date"
-              className="booking-drawer__input"
+              className="booking-bar__input"
               value={checkIn}
+              min={todayIso}
               onChange={(event) => setCheckIn(event.target.value)}
+              aria-label="Check-in date"
             />
           </label>
 
-          <label className="booking-drawer__row">
-            <span className="booking-drawer__field-label">Check-Out</span>
+          <label className="booking-bar__field">
+            <span className="booking-bar__label">Check-Out</span>
             <input
               type="date"
-              className="booking-drawer__input"
+              className="booking-bar__input"
               value={checkOut}
-              min={checkIn || undefined}
+              min={checkIn || todayIso}
               onChange={(event) => setCheckOut(event.target.value)}
+              aria-label="Check-out date"
             />
           </label>
 
-          <div className="booking-drawer__row">
-            <span className="booking-drawer__field-label">Guests</span>
+          <div className="booking-bar__field">
+            <span className="booking-bar__label">Guests</span>
             <div className="booking-bar__guests">
               <button
                 type="button"
@@ -908,7 +755,7 @@ export function SpatialHeroExplorer({
               <button
                 type="button"
                 className="booking-bar__stepper"
-                disabled={guests >= 6}
+                disabled={guests >= 4}
                 onClick={() => setGuests(guests + 1)}
                 aria-label="Increase guests"
               >
@@ -917,17 +764,14 @@ export function SpatialHeroExplorer({
             </div>
           </div>
 
-          <p className="booking-drawer__note">
-            {reservationSent
-              ? 'Your stay preferences have been noted. Our concierge team will confirm availability directly.'
-              : 'Select your preferred dates and guests to prepare a private suite inquiry with NIKO Tower.'}
-          </p>
-
-          <button type="submit" className="booking-drawer__confirm">
-            {reservationSent ? 'Inquiry Prepared' : 'Prepare Inquiry'}
+          <button type="submit" className="booking-bar__submit">
+            Find a Suite
           </button>
         </form>
-      </aside>
+      </div>
+
+      {/* Standalone Accessible Demo Booking Drawer */}
+      <BookingDrawer config={config} floorRegistry={floorRegistry} />
     </section>
   )
 }

@@ -48,7 +48,7 @@ export function BookingProvider({ children }: BookingProviderProps) {
   const [viewState, setViewState] = useState<ExplorerViewState>('hero')
 
   const setGuests = useCallback((value: number) => {
-    const clamped = Math.max(1, Math.min(6, Math.round(value)))
+    const clamped = Math.max(1, Math.min(4, Math.round(value)))
     setGuestsState(clamped)
   }, [])
 
