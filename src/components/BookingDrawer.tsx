@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useBooking } from '../context/BookingContext'
 import {
   calculateNights,
@@ -188,7 +189,7 @@ export function BookingDrawer({ config, floorRegistry }: BookingDrawerProps) {
     }
   }
 
-  return (
+  const drawerContent = (
     <>
       <div
         className="booking-drawer-backdrop"
@@ -532,4 +533,10 @@ export function BookingDrawer({ config, floorRegistry }: BookingDrawerProps) {
       </aside>
     </>
   )
+
+  if (typeof document === 'undefined') {
+    return drawerContent
+  }
+
+  return createPortal(drawerContent, document.body)
 }

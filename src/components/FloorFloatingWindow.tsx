@@ -1,15 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import type { ActiveZoneId } from '../context/BookingContext'
 import type { FloorHotspotZone, MasterFloorOverviewConfig } from '../types/floor'
 import './FloorFloatingWindow.css'
 
+export interface FloorNavTarget {
+  readonly id: string
+  readonly code: string
+  readonly category: string
+}
+
 export interface FloorFloatingWindowProps {
   readonly floor: MasterFloorOverviewConfig
+  readonly floorCue?: string
+  readonly prevFloor?: FloorNavTarget | null
+  readonly nextFloor?: FloorNavTarget | null
   readonly isOpen: boolean
   readonly activeZoneId: ActiveZoneId
   readonly windowRef: RefObject<HTMLElement | null>
   readonly onSelectZone: (zoneId: ActiveZoneId) => void
+  readonly onSelectFloor?: (floorId: string) => void
   readonly onClose: () => void
   readonly onSelectRoomForBooking: () => void
 }
@@ -22,10 +33,14 @@ interface DetailImageLayer {
 
 export function FloorFloatingWindow({
   floor,
+  floorCue,
+  prevFloor,
+  nextFloor,
   isOpen,
   activeZoneId,
   windowRef,
   onSelectZone,
+  onSelectFloor,
   onClose,
   onSelectRoomForBooking,
 }: FloorFloatingWindowProps) {
@@ -154,6 +169,15 @@ export function FloorFloatingWindow({
     }
   }, [])
 
+  // Lock background page scroll on mobile while sheet is open (CSS-scoped to <= 767px so it never conflicts with OpeningCinematic)
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return
+    document.body.classList.add('mobile-sheet-open')
+    return () => {
+      document.body.classList.remove('mobile-sheet-open')
+    }
+  }, [isOpen])
+
   // Keyboard Escape hierarchy: Expanded -> Zone Detail -> Overview -> Hero
   useEffect(() => {
     if (!isOpen) return
@@ -172,13 +196,15 @@ export function FloorFloatingWindow({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isOpen, isExpanded, isZoneDetail, onSelectZone, onClose])
 
-  return (
+  const content = (
     <>
       <aside
         ref={windowRef}
         className="floor-window"
         data-open={isOpen ? 'true' : 'false'}
         data-mode={isZoneDetail ? 'zone_detail' : 'floor_open'}
+        role="dialog"
+        aria-modal={isOpen ? 'true' : undefined}
         aria-label={`${floor.code} ${floor.category} spatial suite explorer`}
         aria-hidden={!isOpen}
         inert={!isOpen}
@@ -231,7 +257,7 @@ export function FloorFloatingWindow({
                     role="group"
                     aria-label="Suite interior hotspots"
                   >
-                    {floor.zones.map((zone) => (
+                    {floor.zones.map((zone, zoneIndex) => (
                       <button
                         key={zone.id}
                         type="button"
@@ -245,6 +271,9 @@ export function FloorFloatingWindow({
                       >
                         <span className="floor-pin__ring" aria-hidden="true" />
                         <span className="floor-pin__dot" aria-hidden="true" />
+                        <span className="floor-pin__index" aria-hidden="true">
+                          {zoneIndex + 1}
+                        </span>
                         <span
                           className="floor-pin__callout"
                           aria-hidden="true"
@@ -331,6 +360,142 @@ export function FloorFloatingWindow({
           </div>
         </div>
 
+        {/* Mobile Fullscreen Sheet Panel (<= 767px only, scrollable inside sheet) */}
+        <div className="floor-window__mobile-panel">
+          {isZoneDetail && activeZone ? (
+            <>
+              <button
+                type="button"
+                className="floor-window__mobile-back"
+                onClick={() => onSelectZone(null)}
+              >
+                &larr; Back to Floor Plan
+              </button>
+
+              <div className="floor-window__mobile-copy">
+                <span className="floor-window__mobile-eyebrow">
+                  {activeZone.name} &middot; {activeZone.placement}
+                </span>
+                <p className="floor-window__mobile-desc">{activeZone.scope}</p>
+              </div>
+
+              {hasZones ? (
+                <div
+                  className="floor-window__mobile-zones"
+                  role="group"
+                  aria-label="Switch suite interior zone"
+                >
+                  {floor.zones.map((zone, index) => {
+                    const isActive = activeZoneId === zone.id
+                    return (
+                      <button
+                        key={`mobile-detail-zone-${zone.id}`}
+                        type="button"
+                        className="floor-window__mobile-zone-btn"
+                        data-active={isActive ? 'true' : 'false'}
+                        aria-pressed={isActive}
+                        onClick={() => onSelectZone(zone.id as ActiveZoneId)}
+                      >
+                        <span className="floor-window__mobile-zone-num">
+                          {index + 1}
+                        </span>
+                        <span className="floor-window__mobile-zone-sep">
+                          &middot;
+                        </span>
+                        <span>{zone.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {hasZones ? (
+                <div
+                  className="floor-window__mobile-zones"
+                  role="group"
+                  aria-label="Inspect suite interior zones"
+                >
+                  {floor.zones.map((zone, index) => (
+                    <button
+                      key={`mobile-zone-${zone.id}`}
+                      type="button"
+                      className="floor-window__mobile-zone-btn"
+                      data-active="false"
+                      onClick={() => onSelectZone(zone.id as ActiveZoneId)}
+                    >
+                      <span className="floor-window__mobile-zone-num">
+                        {index + 1}
+                      </span>
+                      <span className="floor-window__mobile-zone-sep">
+                        &middot;
+                      </span>
+                      <span>{zone.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="floor-window__mobile-desc">
+                  Interior zone views coming soon.
+                </p>
+              )}
+
+              {floorCue ? (
+                <div className="floor-window__mobile-copy">
+                  <span className="floor-window__mobile-eyebrow">
+                    {floor.title}
+                  </span>
+                  <p className="floor-window__mobile-desc">{floorCue}</p>
+                </div>
+              ) : null}
+
+              {onSelectFloor && (prevFloor || nextFloor) ? (
+                <div
+                  className="floor-window__mobile-floor-nav"
+                  role="group"
+                  aria-label="Switch residence floor"
+                >
+                  <button
+                    type="button"
+                    className="floor-window__mobile-floor-btn"
+                    disabled={!prevFloor}
+                    onClick={() => {
+                      if (prevFloor) onSelectFloor(prevFloor.id)
+                    }}
+                  >
+                    &larr;{' '}
+                    {prevFloor
+                      ? `${prevFloor.code} ${prevFloor.category}`
+                      : 'Lowest Tier'}
+                  </button>
+                  <button
+                    type="button"
+                    className="floor-window__mobile-floor-btn floor-window__mobile-floor-btn--next"
+                    disabled={!nextFloor}
+                    onClick={() => {
+                      if (nextFloor) onSelectFloor(nextFloor.id)
+                    }}
+                  >
+                    {nextFloor
+                      ? `${nextFloor.code} ${nextFloor.category}`
+                      : 'Top Tier'}{' '}
+                    &rarr;
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
+
+          <button
+            type="button"
+            className="floor-window__mobile-cta"
+            onClick={onSelectRoomForBooking}
+          >
+            Reserve This Suite &rarr;
+          </button>
+        </div>
+
         <footer className="floor-window__footer">
           <nav
             className="floor-window__tabs"
@@ -409,4 +574,10 @@ export function FloorFloatingWindow({
       ) : null}
     </>
   )
+
+  if (typeof document === 'undefined') {
+    return content
+  }
+
+  return createPortal(content, document.body)
 }

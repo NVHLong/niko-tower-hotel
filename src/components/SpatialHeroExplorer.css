@@ -1039,14 +1039,54 @@
 }
 
 @media (max-width: 767px) {
+  /* Stacked vertical Hero on mobile — zero overlap over glass/foliage, zero sticky leaks into Chapter 01 */
+  .spatial-hero {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    background-color: #0c1013;
+  }
+
+  /* Clean mobile topbar with dark top scrim and comfortable spacing on 360px-390px */
+  .spatial-topbar {
+    height: 60px;
+    padding: 0 12px;
+    gap: 8px;
+    background: linear-gradient(
+      180deg,
+      rgba(10, 11, 13, 0.9) 0%,
+      rgba(10, 11, 13, 0.56) 68%,
+      rgba(10, 11, 13, 0) 100%
+    );
+  }
+
+  .spatial-topbar__brand {
+    gap: 0;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
   .spatial-topbar__wordmark {
     display: none;
   }
 
+  .spatial-topbar__nav {
+    gap: 2px;
+  }
+
   .spatial-topbar__link {
     padding: 0 8px;
+    min-height: 44px;
     font-size: 0.625rem;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
+    color: rgba(242, 236, 225, 0.88);
+  }
+
+  .spatial-topbar__link::after {
+    left: 8px;
+    right: 8px;
   }
 
   .spatial-topbar__link--optional {
@@ -1054,85 +1094,290 @@
   }
 
   .spatial-topbar__reserve {
-    padding: 0 12px;
+    min-height: 36px;
+    padding: 0 10px;
+    margin-left: 4px;
     font-size: 0.625rem;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
+    background: rgba(10, 11, 13, 0.52);
   }
 
+  /* 1) Top Tower Stage: 16:9 image + 10 SVG polygons strictly pixel-locked */
+  .tower-stage {
+    order: 1;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: clamp(320px, 50svh, 460px);
+    overflow: hidden;
+    background-color: #0c1013;
+    transform: none;
+  }
+
+  .tower-stage[data-floor-open='true'] {
+    transform: none;
+  }
+
+  .tower-stage__camera {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+
+  .tower-stage__camera[data-intro-closeup='true'] {
+    transform: scale(1.12) translate3d(0, -2%, 0);
+  }
+
+  .tower-stage__parallax {
+    transform: none;
+  }
+
+  /* Exact 16:9 aspect-ratio wrapper centered on the tower shaft (~53% X) so SVG polygons align 1:1 */
+  .tower-stage__scene {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    width: auto;
+    min-width: 100%;
+    transform: translate3d(-53%, -50%, 0);
+  }
+
+  /* Subtle top scrim for nav + smooth fade into solid #0C1013 control block below */
+  .tower-stage__vignette {
+    background: linear-gradient(
+      180deg,
+      rgba(10, 11, 13, 0.52) 0%,
+      rgba(10, 11, 13, 0) 24%,
+      rgba(12, 16, 19, 0) 68%,
+      #0c1013 100%
+    );
+  }
+
+  /* Hide redundant floating callout & desktop cursor pill on mobile */
+  .tower-anchor-callout,
+  .tower-inspect-pill {
+    display: none;
+  }
+
+  /* 2) Row 1 below image: Horizontal 5-column floor selector strip (01 -> 05) on solid #0C1013 */
   .elevation-ruler {
-    left: 8px;
-    top: 40%;
+    order: 2;
+    position: static;
+    left: auto;
+    top: auto;
+    z-index: 4;
+    transform: none;
+    width: 100%;
+    padding: 12px 16px 14px;
+    gap: 10px;
+    opacity: 1;
+    background-color: #0c1013;
+    border-bottom: 1px solid rgba(242, 236, 225, 0.08);
+  }
+
+  .elevation-ruler[data-hidden='true'] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .spatial-hero[data-chrome-visible='false'] .elevation-ruler {
+    opacity: 0;
+    transform: none;
   }
 
   .elevation-ruler__heading {
-    font-size: 0.5rem;
-    letter-spacing: 0.14em;
-  }
-
-  .tower-anchor-callout__line {
-    width: 14px;
-  }
-
-  .tower-anchor-callout__label {
+    padding-left: 0;
     font-size: 0.5625rem;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.22em;
+    color: rgba(201, 169, 110, 0.85);
   }
 
+  .elevation-ruler__track {
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .elevation-ruler__rail,
+  .elevation-ruler__indicator,
+  .elevation-ruler__tick {
+    display: none;
+  }
+
+  /* config.bands is 05..01 -> row-reverse displays 01 02 03 04 05 evenly across 5 columns */
+  .elevation-ruler__list {
+    flex-direction: row-reverse;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .elevation-ruler__item {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    background: rgba(242, 236, 225, 0.03);
+    border: 1px solid rgba(242, 236, 225, 0.12);
+    text-align: center;
+  }
+
+  .elevation-ruler__item[data-active='true'],
+  .elevation-ruler__item[aria-pressed='true'] {
+    border-color: var(--color-accent);
+    background: rgba(201, 169, 110, 0.14);
+  }
+
+  .elevation-ruler__code {
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    color: var(--color-text-primary);
+  }
+
+  /* 3) Row 2 below image: Clean editorial heading & single <h1> on solid #0C1013 */
   .hero-editorial {
-    left: 18px;
-    right: 18px;
-    bottom: 148px;
+    order: 3;
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 4;
     max-width: none;
+    width: 100%;
+    padding: 18px 16px 10px;
+    background-color: #0c1013;
+    text-shadow: none;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .hero-editorial[data-hidden='true'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .spatial-hero[data-chrome-visible='false'] .hero-editorial {
+    opacity: 0;
+    transform: none;
+  }
+
+  .hero-editorial__rest[data-active='false'] {
+    position: static;
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-editorial__readout {
+    display: none;
+  }
+
+  .hero-editorial__eyebrow {
+    margin: 0 0 6px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.24em;
+  }
+
+  .hero-editorial__headline {
+    font-size: clamp(1.75rem, 7.6vw, 2.25rem);
+    line-height: 1.08;
   }
 
   .hero-editorial__hint {
-    margin-top: 8px;
-    font-size: 0.5625rem;
-    letter-spacing: 0.14em;
+    margin: 10px 0 0;
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    color: rgba(242, 236, 225, 0.68);
   }
 
-  /* Center the tower shaft cleanly in portrait mobile viewports */
-  .tower-stage__scene {
-    transform: translate3d(-54%, -50%, 0);
+  .hero-editorial__hint--desktop {
+    display: none;
   }
 
+  .hero-editorial__hint--touch {
+    display: inline;
+  }
+
+  /* 4) Row 3 below image: Compact Booking Bar on solid #0C1013 (zero horizontal overflow on 360px/390px) */
   .booking-bar-veil {
-    padding: 24px 16px 14px;
+    order: 4;
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 4;
+    width: 100%;
+    padding: 8px 16px 24px;
+    background: #0c1013;
+    transform: none;
+  }
+
+  .booking-bar-veil[data-hidden='true'] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .spatial-hero[data-chrome-visible='false'] .booking-bar-veil {
+    opacity: 0;
+    transform: none;
   }
 
   .booking-bar {
-    grid-template-columns: 1fr 1fr;
-    padding-top: 4px;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    border-top: 0;
+    padding-top: 0;
   }
 
   .booking-bar__field {
+    min-width: 0;
     padding: 8px 10px;
-    min-height: 46px;
-    border-bottom: 1px solid rgba(242, 236, 225, 0.1);
+    min-height: 52px;
+    background: rgba(242, 236, 225, 0.025);
+    border: 1px solid rgba(242, 236, 225, 0.12);
   }
 
   .booking-bar__field:first-child {
     padding-left: 10px;
   }
 
-  .booking-bar__field:nth-child(2) {
-    border-right: 0;
+  .booking-bar__input {
+    min-width: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.01em;
   }
 
-  .booking-bar__field:nth-child(3) {
-    border-bottom: 0;
+  .booking-bar__guests {
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .booking-bar__stepper {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .booking-bar__guest-val {
+    min-width: 0;
+    font-size: 0.75rem;
+    white-space: nowrap;
   }
 
   .booking-bar__submit {
-    min-height: 46px;
+    min-height: 52px;
     padding: 0 10px;
+    background: rgba(201, 169, 110, 0.12);
+    border: 1px solid var(--color-accent);
     font-size: 0.625rem;
     letter-spacing: 0.18em;
+    color: var(--color-accent-light);
   }
 
   .booking-bar__submit::after {
-    left: 18px;
-    right: 18px;
+    display: none;
   }
 }
 

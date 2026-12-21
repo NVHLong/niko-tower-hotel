@@ -104,6 +104,18 @@ export function SpatialHeroExplorer({
     config.bands.find((b) => b.masterFloorId === selectedFloorId) ??
     firstAvailableBand
 
+  // Ordered ascending 01 -> 05 for mobile Prev / Next suite navigation
+  const ascendingBands = [...config.bands].reverse()
+  const activeAscendingIdx = ascendingBands.findIndex(
+    (b) => b.masterFloorId === activeFloorConfig.id,
+  )
+  const prevBand =
+    activeAscendingIdx > 0 ? ascendingBands[activeAscendingIdx - 1] : null
+  const nextBand =
+    activeAscendingIdx >= 0 && activeAscendingIdx < ascendingBands.length - 1
+      ? ascendingBands[activeAscendingIdx + 1]
+      : null
+
   const showFirstRunHint =
     !isIntroRunning &&
     viewState === 'hero' &&
@@ -785,7 +797,7 @@ export function SpatialHeroExplorer({
               Hover or click a floor to explore
             </span>
             <span className="hero-editorial__hint--touch">
-              Tap a floor or level to explore
+              Tap a floor above or on the tower to explore
             </span>
           </p>
         </div>
@@ -920,13 +932,33 @@ export function SpatialHeroExplorer({
         ) : null}
       </svg>
 
-      {/* Frameless Right Gallery Drawer (Desktop) / Bottom Sheet (<=1024px) */}
+      {/* Frameless Right Gallery Drawer (Desktop) / Fullscreen Sheet (<=767px) */}
       <FloorFloatingWindow
         floor={activeFloorConfig}
+        floorCue={activeBand.identityCue}
+        prevFloor={
+          prevBand && floorRegistry[prevBand.masterFloorId]
+            ? {
+                id: prevBand.masterFloorId,
+                code: prevBand.code,
+                category: prevBand.category,
+              }
+            : null
+        }
+        nextFloor={
+          nextBand && floorRegistry[nextBand.masterFloorId]
+            ? {
+                id: nextBand.masterFloorId,
+                code: nextBand.code,
+                category: nextBand.category,
+              }
+            : null
+        }
         isOpen={isFloorOpen}
         activeZoneId={activeZoneId}
         windowRef={windowRef}
         onSelectZone={selectZone}
+        onSelectFloor={(floorId) => selectFloor(floorId)}
         onClose={closeFloor}
         onSelectRoomForBooking={() => openBookingDrawer(activeFloorConfig.id)}
       />
