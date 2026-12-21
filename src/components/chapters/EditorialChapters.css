@@ -1162,12 +1162,46 @@
   color: var(--color-accent-light);
 }
 
+.colophon__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
 .colophon__disclaimer {
   margin: 0;
   font-size: 0.75rem;
   font-weight: 300;
   line-height: 1.65;
   color: var(--color-text-tertiary);
+}
+
+.colophon__replay {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: rgba(201, 169, 110, 0.32);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--duration-ui) var(--ease-cinematic);
+}
+
+.colophon__replay:hover {
+  color: var(--color-accent-light);
 }
 
 /* ==========================================================================

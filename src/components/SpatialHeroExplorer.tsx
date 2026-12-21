@@ -11,14 +11,22 @@ import { assetUrl } from '../utils/assetUrl'
 import { BookingDrawer } from './BookingDrawer'
 import { FloorFloatingWindow } from './FloorFloatingWindow'
 import { NikoLogo } from './NikoLogo'
+import type { IntroPhase } from './OpeningCinematic'
 import './SpatialHeroExplorer.css'
 
-const CITY_BG_SRC = assetUrl('media/exterior-city-bg.webp')
-const TOWER_CUTOUT_SRC = assetUrl('media/exterior-tower-cutout.webp')
+// Toggle to `true` once `public/media/exterior-floor-selector-2k.webp` (2560x1440) is added
+export const HERO_2K_READY = false
+
+const HERO_PLATE_1600_SRC = assetUrl('media/exterior-floor-selector.webp')
+const HERO_PLATE_SRCSET = HERO_2K_READY
+  ? `${HERO_PLATE_1600_SRC} 1600w, ${assetUrl('media/exterior-floor-selector-2k.webp')} 2560w`
+  : undefined
 
 export interface SpatialHeroExplorerProps {
   readonly config: BuildingExplorerConfig
   readonly floorRegistry: Readonly<Record<string, MasterFloorOverviewConfig>>
+  readonly introPhase: IntroPhase
+  readonly introLitCount: number
 }
 
 interface ConnectorCoords {
@@ -32,6 +40,8 @@ interface ConnectorCoords {
 export function SpatialHeroExplorer({
   config,
   floorRegistry,
+  introPhase,
+  introLitCount,
 }: SpatialHeroExplorerProps) {
   const {
     checkIn,
@@ -54,31 +64,29 @@ export function SpatialHeroExplorer({
   const [connector, setConnector] = useState<ConnectorCoords | null>(null)
 
   const todayIso = getLocalTodayIso()
+  const heroRef = useRef<HTMLElement | null>(null)
+  const parallaxRef = useRef<HTMLDivElement | null>(null)
   const windowRef = useRef<HTMLElement | null>(null)
-  const stageRef = useRef<HTMLDivElement | null>(null)
   const anchorRefs = useRef<Record<string, SVGCircleElement | null>>({})
 
-  // 2.5D Sandwich Parallax rAF lerp (fg pan ±9px + tilt ±0.5deg, bg counter-pan ±4.5px)
-  const parallaxTargetRef = useRef({
-    tiltX: 0,
-    tiltY: 0,
-    fgX: 0,
-    fgY: 0,
-    bgX: 0,
-    bgY: 0,
-  })
-  const parallaxCurrRef = useRef({
-    tiltX: 0,
-    tiltY: 0,
-    fgX: 0,
-    fgY: 0,
-    bgX: 0,
-    bgY: 0,
-  })
-  const tiltRafRef = useRef<number | null>(null)
+  // Unified solid pointer parallax (±8px X, ±5px Y, zero 3D tilt)
+  const pointerTargetRef = useRef({ x: 0, y: 0 })
+  const pointerCurrRef = useRef({ x: 0, y: 0 })
+  const pointerRafRef = useRef<number | null>(null)
+
+  const isIntroRunning = introPhase !== 'done'
+  const isChromeVisible = introPhase === 'enter' || introPhase === 'done'
+  const isCameraCloseup =
+    introPhase === 'darkness' ||
+    introPhase === 'emerge' ||
+    introPhase === 'illuminate'
+  const isDarknessScrim = introPhase === 'darkness'
+  const isSpotlightScrim =
+    introPhase === 'emerge' || introPhase === 'illuminate'
 
   const isFloorOpen =
-    viewState === 'floor_open' || viewState === 'zone_detail'
+    !isIntroRunning &&
+    (viewState === 'floor_open' || viewState === 'zone_detail')
 
   const activeFloorConfig: MasterFloorOverviewConfig =
     (selectedFloorId && floorRegistry[selectedFloorId]) ||
@@ -89,8 +97,11 @@ export function SpatialHeroExplorer({
     config.bands.find((b) => b.status === 'available') ??
     config.bands[0]
 
-  const highlightedMasterId =
-    hoveredMasterId ?? focusedMasterId ?? (isFloorOpen ? selectedFloorId : null)
+  const highlightedMasterId = isIntroRunning
+    ? null
+    : (hoveredMasterId ??
+      focusedMasterId ??
+      (isFloorOpen ? selectedFloorId : null))
   const hasActiveBand = highlightedMasterId !== null
 
   const highlightedBand =
@@ -99,7 +110,7 @@ export function SpatialHeroExplorer({
     ? config.bands.findIndex((b) => b.id === highlightedBand.id)
     : -1
 
-  // Track last hovered/focused band so readout crossfade stays graceful
+  // Preserve last hovered/focused band so editorial readout crossfade stays graceful
   const lastReadoutBandRef = useRef<BuildingFloorBand>(activeBand)
   if (highlightedBand) {
     lastReadoutBandRef.current = highlightedBand
@@ -109,90 +120,107 @@ export function SpatialHeroExplorer({
   const originX = (activeBand.anchor.x / config.viewBoxWidth) * 100
   const originY = (activeBand.anchor.y / config.viewBoxHeight) * 100
 
-  const startTiltLoop = useCallback(() => {
-    if (tiltRafRef.current !== null) return
+  // Bottom-up floor index lookup for Scene 03 sequential illumination (01 -> 05)
+  const totalBands = config.bands.length
+
+  const startPointerLoop = useCallback(() => {
+    if (pointerRafRef.current !== null) return
 
     const step = () => {
-      const node = stageRef.current
+      const node = parallaxRef.current
       if (!node) {
-        tiltRafRef.current = null
+        pointerRafRef.current = null
         return
       }
 
-      const curr = parallaxCurrRef.current
-      const target = parallaxTargetRef.current
+      const curr = pointerCurrRef.current
+      const target = pointerTargetRef.current
       const ease = 0.07
 
-      curr.tiltX += (target.tiltX - curr.tiltX) * ease
-      curr.tiltY += (target.tiltY - curr.tiltY) * ease
-      curr.fgX += (target.fgX - curr.fgX) * ease
-      curr.fgY += (target.fgY - curr.fgY) * ease
-      curr.bgX += (target.bgX - curr.bgX) * ease
-      curr.bgY += (target.bgY - curr.bgY) * ease
+      curr.x += (target.x - curr.x) * ease
+      curr.y += (target.y - curr.y) * ease
 
-      node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
-      node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
-      node.style.setProperty('--fg-pan-x', `${curr.fgX.toFixed(2)}px`)
-      node.style.setProperty('--fg-pan-y', `${curr.fgY.toFixed(2)}px`)
-      node.style.setProperty('--bg-pan-x', `${curr.bgX.toFixed(2)}px`)
-      node.style.setProperty('--bg-pan-y', `${curr.bgY.toFixed(2)}px`)
+      node.style.setProperty('--hero-px', `${curr.x.toFixed(2)}px`)
+      node.style.setProperty('--hero-py', `${curr.y.toFixed(2)}px`)
 
-      const settled =
-        Math.abs(target.tiltX - curr.tiltX) < 0.001 &&
-        Math.abs(target.tiltY - curr.tiltY) < 0.001 &&
-        Math.abs(target.fgX - curr.fgX) < 0.02 &&
-        Math.abs(target.fgY - curr.fgY) < 0.02 &&
-        Math.abs(target.bgX - curr.bgX) < 0.02 &&
-        Math.abs(target.bgY - curr.bgY) < 0.02
-
-      if (settled) {
-        curr.tiltX = target.tiltX
-        curr.tiltY = target.tiltY
-        curr.fgX = target.fgX
-        curr.fgY = target.fgY
-        curr.bgX = target.bgX
-        curr.bgY = target.bgY
-        node.style.setProperty('--tilt-x', `${curr.tiltX.toFixed(3)}deg`)
-        node.style.setProperty('--tilt-y', `${curr.tiltY.toFixed(3)}deg`)
-        node.style.setProperty('--fg-pan-x', `${curr.fgX.toFixed(2)}px`)
-        node.style.setProperty('--fg-pan-y', `${curr.fgY.toFixed(2)}px`)
-        node.style.setProperty('--bg-pan-x', `${curr.bgX.toFixed(2)}px`)
-        node.style.setProperty('--bg-pan-y', `${curr.bgY.toFixed(2)}px`)
-        tiltRafRef.current = null
+      if (
+        Math.abs(target.x - curr.x) < 0.02 &&
+        Math.abs(target.y - curr.y) < 0.02
+      ) {
+        curr.x = target.x
+        curr.y = target.y
+        node.style.setProperty('--hero-px', `${curr.x.toFixed(2)}px`)
+        node.style.setProperty('--hero-py', `${curr.y.toFixed(2)}px`)
+        pointerRafRef.current = null
         return
       }
 
-      tiltRafRef.current = window.requestAnimationFrame(step)
+      pointerRafRef.current = window.requestAnimationFrame(step)
     }
 
-    tiltRafRef.current = window.requestAnimationFrame(step)
+    pointerRafRef.current = window.requestAnimationFrame(step)
   }, [])
 
-  // Smoothly return tilt & parallax to neutral 0 when leaving hero
+  // Lerp pointer parallax smoothly back to (0, 0) whenever leaving hero or running intro
   useEffect(() => {
-    if (viewState !== 'hero') {
-      parallaxTargetRef.current = {
-        tiltX: 0,
-        tiltY: 0,
-        fgX: 0,
-        fgY: 0,
-        bgX: 0,
-        bgY: 0,
-      }
-      startTiltLoop()
+    if (isIntroRunning || viewState !== 'hero') {
+      pointerTargetRef.current = { x: 0, y: 0 }
+      startPointerLoop()
     }
-  }, [viewState, startTiltLoop])
+  }, [isIntroRunning, viewState, startPointerLoop])
 
   useEffect(() => {
     return () => {
-      if (tiltRafRef.current !== null) {
-        window.cancelAnimationFrame(tiltRafRef.current)
+      if (pointerRafRef.current !== null) {
+        window.cancelAnimationFrame(pointerRafRef.current)
       }
     }
   }, [])
 
+  // Gentle Scroll Parallax (0px -> +36px as user scrolls past Hero, passive + rAF throttle)
+  useEffect(() => {
+    if (typeof window === 'undefined' || isIntroRunning) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      parallaxRef.current?.style.setProperty('--hero-sy', '0px')
+      return
+    }
+
+    let rafId: number | null = null
+    const updateScrollParallax = () => {
+      rafId = null
+      const heroEl = heroRef.current
+      const parallaxEl = parallaxRef.current
+      if (!heroEl || !parallaxEl) return
+      const rect = heroEl.getBoundingClientRect()
+      const heroH = Math.max(1, rect.height)
+      const ratio = Math.max(0, Math.min(1, -rect.top / heroH))
+      parallaxEl.style.setProperty('--hero-sy', `${(ratio * 36).toFixed(2)}px`)
+    }
+
+    const schedule = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScrollParallax)
+      }
+    }
+
+    updateScrollParallax()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule, { passive: true })
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [isIntroRunning])
+
   const handleHeroPointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (viewState !== 'hero' || event.pointerType === 'touch') return
+    if (
+      isIntroRunning ||
+      viewState !== 'hero' ||
+      event.pointerType === 'touch'
+    ) {
+      return
+    }
     if (
       typeof window === 'undefined' ||
       !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
@@ -207,27 +235,16 @@ export function SpatialHeroExplorer({
     const normX = ((event.clientX - rect.left) / rect.width - 0.5) * 2
     const normY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
 
-    parallaxTargetRef.current = {
-      tiltX: -normY * 0.5,
-      tiltY: normX * 0.5,
-      fgX: normX * 9,
-      fgY: normY * 5.5,
-      bgX: -normX * 4.5,
-      bgY: -normY * 3,
+    pointerTargetRef.current = {
+      x: -normX * 8,
+      y: -normY * 5,
     }
-    startTiltLoop()
+    startPointerLoop()
   }
 
   const handleHeroPointerLeave = () => {
-    parallaxTargetRef.current = {
-      tiltX: 0,
-      tiltY: 0,
-      fgX: 0,
-      fgY: 0,
-      bgX: 0,
-      bgY: 0,
-    }
-    startTiltLoop()
+    pointerTargetRef.current = { x: 0, y: 0 }
+    startPointerLoop()
   }
 
   // Measure SVG hairline connector between active floor band right edge and gallery drawer left edge (>1024px)
@@ -302,7 +319,7 @@ export function SpatialHeroExplorer({
   }, [isFloorOpen, updateConnector])
 
   const handleBandClick = (band: BuildingFloorBand) => {
-    if (band.status !== 'available') return
+    if (isIntroRunning || band.status !== 'available') return
     if (!floorRegistry[band.masterFloorId]) return
     setHoveredMasterId(null)
     selectFloor(band.masterFloorId)
@@ -312,7 +329,7 @@ export function SpatialHeroExplorer({
     event: KeyboardEvent<SVGGElement>,
     band: BuildingFloorBand,
   ) => {
-    if (band.status !== 'available') return
+    if (isIntroRunning || band.status !== 'available') return
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       handleBandClick(band)
@@ -337,8 +354,11 @@ export function SpatialHeroExplorer({
   return (
     <section
       id="the-tower"
+      ref={heroRef}
       className="spatial-hero"
       data-view-state={viewState}
+      data-intro-phase={introPhase}
+      data-chrome-visible={isChromeVisible ? 'true' : 'false'}
       aria-label="NIKO Tower Spatial Explorer"
       onPointerMove={handleHeroPointerMove}
       onPointerLeave={handleHeroPointerLeave}
@@ -401,53 +421,43 @@ export function SpatialHeroExplorer({
         </nav>
       </header>
 
-      {/* Layer 1 Zoom Stage: 2.5D 3-Layer Sandwich (City BG -> Mist -> Tower Cutout + 10 SVG Polygons) */}
+      {/* Layer 1 Zoom Stage: Solid High-Res Exterior Plate + 10 Calibrated SVG Polygons */}
       <div
-        ref={stageRef}
         className="tower-stage"
         data-floor-open={isFloorOpen ? 'true' : 'false'}
         style={{
           transformOrigin: `${originX.toFixed(2)}% ${originY.toFixed(2)}%`,
         }}
       >
-        <div className="tower-stage__scene">
-          {/* Layer 1 (Far): City & Night Sky Plate (counter-parallax + DoF bokeh on floor_open) */}
-          <div className="tower-stage__media-layers">
-            <div
-              className="tower-stage__bg-layer"
-              data-depth-blur={isFloorOpen ? 'true' : 'false'}
-            >
+        <div
+          className="tower-stage__camera"
+          data-intro-closeup={isCameraCloseup ? 'true' : 'false'}
+        >
+          <div ref={parallaxRef} className="tower-stage__parallax">
+            <div className="tower-stage__scene">
               <img
                 className="tower-stage__image"
-                src={CITY_BG_SRC}
-                alt=""
-                aria-hidden="true"
-                width={config.viewBoxWidth}
-                height={config.viewBoxHeight}
-                fetchPriority="high"
-                decoding="async"
-                draggable={false}
-              />
-            </div>
-
-            {/* Layer 2 (Middle): Subtle Atmospheric Mist & Horizon Separation Veil */}
-            <div className="tower-atmosphere" aria-hidden="true">
-              <span className="tower-atmosphere__mist tower-atmosphere__mist--upper" />
-              <span className="tower-atmosphere__mist tower-atmosphere__mist--mid" />
-              <span className="tower-atmosphere__horizon-glow" />
-            </div>
-
-            {/* Layer 3 (Foreground): Tower Cutout + 10 Calibrated SVG Polygons locked in .tower-stage__tilt */}
-            <div className="tower-stage__tilt">
-              <img
-                className="tower-stage__image tower-stage__image--cutout"
-                src={TOWER_CUTOUT_SRC}
+                src={HERO_PLATE_1600_SRC}
+                srcSet={HERO_PLATE_SRCSET}
+                sizes={HERO_2K_READY ? '100vw' : undefined}
                 alt={config.backgroundImageAlt}
                 width={config.viewBoxWidth}
                 height={config.viewBoxHeight}
                 fetchPriority="high"
                 decoding="async"
                 draggable={false}
+              />
+
+              {/* Awakening Scrim Layers (z-index: 2 — BELOW SVG polygon bloom at z-index: 3) */}
+              <div
+                className="tower-intro-scrim tower-intro-scrim--darkness"
+                data-active={isDarknessScrim ? 'true' : 'false'}
+                aria-hidden="true"
+              />
+              <div
+                className="tower-intro-scrim tower-intro-scrim--spotlight"
+                data-active={isSpotlightScrim ? 'true' : 'false'}
+                aria-hidden="true"
               />
 
               <svg
@@ -458,46 +468,46 @@ export function SpatialHeroExplorer({
                 aria-label="NIKO Tower interactive floor levels"
                 onPointerLeave={() => setHoveredMasterId(null)}
               >
-              <defs>
-                {/* Restrained warm tungsten architectural light bloom */}
-                <linearGradient
-                  id="interior-bloom-primary"
-                  x1="100%"
-                  y1="48%"
-                  x2="0%"
-                  y2="52%"
-                >
-                  <stop offset="0%" stopColor="#F3E2C6" stopOpacity="0.38" />
-                  <stop offset="38%" stopColor="#D6B98A" stopOpacity="0.24" />
-                  <stop offset="76%" stopColor="#A98552" stopOpacity="0.11" />
-                  <stop offset="100%" stopColor="#8C6A3E" stopOpacity="0.03" />
-                </linearGradient>
+                <defs>
+                  {/* Luminous warm champagne-gold interior bloom strongest at curved seam */}
+                  <linearGradient
+                    id="interior-bloom-primary"
+                    x1="100%"
+                    y1="48%"
+                    x2="0%"
+                    y2="52%"
+                  >
+                    <stop offset="0%" stopColor="#FFF4DC" stopOpacity="0.46" />
+                    <stop offset="38%" stopColor="#EBD09B" stopOpacity="0.32" />
+                    <stop offset="76%" stopColor="#C9A96E" stopOpacity="0.16" />
+                    <stop offset="100%" stopColor="#A8864D" stopOpacity="0.05" />
+                  </linearGradient>
 
-                <linearGradient
-                  id="interior-bloom-right"
-                  x1="0%"
-                  y1="45%"
-                  x2="100%"
-                  y2="55%"
-                >
-                  <stop offset="0%" stopColor="#EAD5B2" stopOpacity="0.32" />
-                  <stop offset="44%" stopColor="#BFA06F" stopOpacity="0.17" />
-                  <stop offset="82%" stopColor="#8C6A3E" stopOpacity="0.07" />
-                  <stop offset="100%" stopColor="#8C6A3E" stopOpacity="0.02" />
-                </linearGradient>
+                  <linearGradient
+                    id="interior-bloom-right"
+                    x1="0%"
+                    y1="45%"
+                    x2="100%"
+                    y2="55%"
+                  >
+                    <stop offset="0%" stopColor="#FFF0CF" stopOpacity="0.38" />
+                    <stop offset="44%" stopColor="#E5C78C" stopOpacity="0.24" />
+                    <stop offset="82%" stopColor="#C9A96E" stopOpacity="0.11" />
+                    <stop offset="100%" stopColor="#A8864D" stopOpacity="0.03" />
+                  </linearGradient>
 
-                <linearGradient
-                  id="slab-bloom-stroke"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
-                >
-                  <stop offset="0%" stopColor="#8C6A3E" stopOpacity="0.14" />
-                  <stop offset="46%" stopColor="#F3E2C6" stopOpacity="0.68" />
-                  <stop offset="74%" stopColor="#C9A96E" stopOpacity="0.38" />
-                  <stop offset="100%" stopColor="#8C6A3E" stopOpacity="0.1" />
-                </linearGradient>
+                  <linearGradient
+                    id="slab-bloom-stroke"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="0%"
+                  >
+                    <stop offset="0%" stopColor="#C9A96E" stopOpacity="0.22" />
+                    <stop offset="46%" stopColor="#FFF4DC" stopOpacity="0.92" />
+                    <stop offset="74%" stopColor="#F5E3BC" stopOpacity="0.62" />
+                    <stop offset="100%" stopColor="#C9A96E" stopOpacity="0.18" />
+                  </linearGradient>
 
                 <filter
                   id="interior-bloom-glow"
@@ -559,13 +569,21 @@ export function SpatialHeroExplorer({
                 className="tower-bands"
                 data-has-active={hasActiveBand ? 'true' : 'false'}
               >
-                {config.bands.map((band) => {
+                {config.bands.map((band, bandIndex) => {
                   const isAvailable = band.status === 'available'
                   const isSelected =
                     isFloorOpen && selectedFloorId === band.masterFloorId
-                  const isHovered = hoveredMasterId === band.masterFloorId
-                  const isFocused = focusedMasterId === band.masterFloorId
+                  const isHovered =
+                    !isIntroRunning && hoveredMasterId === band.masterFloorId
+                  const isFocused =
+                    !isIntroRunning && focusedMasterId === band.masterFloorId
                   const isActive = isSelected || isHovered || isFocused
+
+                  // Scene 03 bottom-up illumination: config.bands is 05..01, so bottom-up index is (totalBands - 1 - bandIndex)
+                  const bottomUpIndex = totalBands - 1 - bandIndex
+                  const isIntroLit =
+                    introPhase === 'illuminate' &&
+                    bottomUpIndex < introLitCount
 
                   return (
                     <g
@@ -575,14 +593,17 @@ export function SpatialHeroExplorer({
                       data-master-id={band.masterFloorId}
                       data-status={band.status}
                       data-active={isActive ? 'true' : 'false'}
+                      data-intro-lit={isIntroLit ? 'true' : 'false'}
                       data-selected={isSelected ? 'true' : 'false'}
                       role="button"
-                      tabIndex={isAvailable ? 0 : -1}
+                      tabIndex={isAvailable && !isIntroRunning ? 0 : -1}
                       aria-label={band.ariaLabel}
                       aria-pressed={isSelected}
                       aria-disabled={isAvailable ? undefined : 'true'}
                       onPointerEnter={(event) => {
-                        if (event.pointerType === 'touch') return
+                        if (isIntroRunning || event.pointerType === 'touch') {
+                          return
+                        }
                         setHoveredMasterId(band.masterFloorId)
                       }}
                       onPointerLeave={(event) => {
@@ -591,7 +612,11 @@ export function SpatialHeroExplorer({
                           curr === band.masterFloorId ? null : curr,
                         )
                       }}
-                      onFocus={() => setFocusedMasterId(band.masterFloorId)}
+                      onFocus={() => {
+                        if (!isIntroRunning) {
+                          setFocusedMasterId(band.masterFloorId)
+                        }
+                      }}
                       onBlur={() =>
                         setFocusedMasterId((curr) =>
                           curr === band.masterFloorId ? null : curr,
@@ -635,12 +660,11 @@ export function SpatialHeroExplorer({
                 })}
               </g>
             </svg>
+
+            <div className="tower-stage__vignette" aria-hidden="true" />
             </div>
           </div>
-
-          <div className="tower-stage__vignette" aria-hidden="true" />
         </div>
-        <div className="tower-stage__base-fade" aria-hidden="true" />
       </div>
 
       {/* Editorial Hero Anchor (single <h1>) & Fixed Floor Readout in Calm Left Space */}
@@ -658,9 +682,7 @@ export function SpatialHeroExplorer({
             <br />
             <em>Vertical Sanctuary</em>
           </h1>
-          <p className="hero-editorial__hint">
-            Select an elevation to enter
-          </p>
+          <p className="hero-editorial__hint">Select an elevation to enter</p>
         </div>
 
         <div
@@ -671,9 +693,7 @@ export function SpatialHeroExplorer({
         >
           <span className="hero-editorial__numeral">{readoutBand.code}</span>
           <span className="hero-editorial__rule" aria-hidden="true" />
-          <span className="hero-editorial__suite">
-            {readoutBand.category}
-          </span>
+          <span className="hero-editorial__suite">{readoutBand.category}</span>
           <span className="hero-editorial__cue">{readoutBand.identityCue}</span>
         </div>
       </div>
@@ -710,10 +730,14 @@ export function SpatialHeroExplorer({
                   isFloorOpen && selectedFloorId === band.masterFloorId
                 }
                 onPointerEnter={(event) => {
-                  if (event.pointerType === 'touch') return
+                  if (isIntroRunning || event.pointerType === 'touch') return
                   setHoveredMasterId(band.masterFloorId)
                 }}
-                onFocus={() => setFocusedMasterId(band.masterFloorId)}
+                onFocus={() => {
+                  if (!isIntroRunning) {
+                    setFocusedMasterId(band.masterFloorId)
+                  }
+                }}
                 onBlur={() =>
                   setFocusedMasterId((curr) =>
                     curr === band.masterFloorId ? null : curr,

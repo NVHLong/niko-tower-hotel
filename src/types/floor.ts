@@ -43,5 +43,6 @@ export interface MasterFloorOverviewConfig {
   readonly overviewImageAlt: string
   readonly viewBoxWidth: number
   readonly viewBoxHeight: number
+  readonly overviewOnly?: boolean
   readonly zones: readonly FloorHotspotZone[]
 }

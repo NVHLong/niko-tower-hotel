@@ -6,9 +6,6 @@ import { assetUrl } from '../utils/assetUrl'
  *
  * Coordinates are locked 1:1 to MASTER_01_SUPERIOR_VB.webp (1600 x 900)
  * and MASTER_01_SUPERIOR_HOTSPOTS.svg (Task 08C-2.7).
- *
- * Entrance Foyer is intentionally excluded from interactive hotspots per
- * approved Floor Experience Blueprint (OD-03) and Geometry Lock decisions.
  */
 export const MASTER_01_SUPERIOR: MasterFloorOverviewConfig = {
   id: 'master-01',
@@ -72,4 +69,222 @@ export const MASTER_01_SUPERIOR: MasterFloorOverviewConfig = {
         'Eye-level interior view of the 01 Superior Bathroom clad in honed cream travertine with a floating vanity, walnut lower shelf, backlit mirror, wall-hung toilet, and walk-in glass rain shower.',
     },
   ],
+}
+
+export const MASTER_02_DELUXE: MasterFloorOverviewConfig = {
+  id: 'master-02',
+  code: '02',
+  title: 'Deluxe Suite',
+  category: 'Deluxe',
+  designDirection: 'Open-Plan Lounge Suite',
+  overviewImageSrc: assetUrl('media/master-02-overview.webp'),
+  overviewImageAlt:
+    'Architectural isometric cutaway overview of the 02 Deluxe Open-Plan Lounge Suite featuring an expanded L-shaped lounge, window reading nook, furnished balcony loggia, and double-vanity travertine bathroom.',
+  viewBoxWidth: 1600,
+  viewBoxHeight: 900,
+  zones: [
+    {
+      id: 'bedroom',
+      name: 'Bedroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 1056, y: 306 },
+      pinAnchor: { x: 66, y: 34 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'up-right',
+      placement: 'Upper-right sanctuary · Furnished balcony loggia',
+      scope:
+        'Expanded sleeping suite framed by a curved fluted dark walnut headboard wall, opening via sliding glass doors onto a furnished recessed loggia overlooking the nighttime skyline.',
+      ariaLabel: 'Bedroom — Select 02 Deluxe Bedroom zone',
+      detailImageSrc: assetUrl('media/master-02-zone-bedroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 02 Deluxe Bedroom with curved fluted dark walnut headboard wall, king bed, and sliding glass doors leading to a furnished balcony loggia.',
+    },
+    {
+      id: 'living-area',
+      name: 'Living Area',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 832, y: 441 },
+      pinAnchor: { x: 52, y: 49 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'up-left',
+      placement: 'Open-plan central lounge · Window reading nook',
+      scope:
+        'Generous open-plan lounge anchored by a curved L-shaped ivory bouclé sofa, sculptural oval travertine coffee table, extended walnut credenza, and window-side reading armchairs beside arched facade glazing.',
+      ariaLabel: 'Living Area — Select 02 Deluxe Living Area zone',
+      detailImageSrc: assetUrl('media/master-02-zone-living-area.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 02 Deluxe Open-Plan Living Area with curved L-shaped bouclé sofa, oval travertine table, walnut credenza, and twin reading armchairs beside arched glazing.',
+    },
+    {
+      id: 'bathroom',
+      name: 'Bathroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 592, y: 594 },
+      pinAnchor: { x: 37, y: 66 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'down-left',
+      placement: 'Foreground-left · Double-vanity travertine bath',
+      scope:
+        'Upgraded honed cream travertine bath suite featuring a floating double vanity with twin brushed brass faucets, continuous walnut towel shelf, wide backlit mirror, and walk-in glass rain shower.',
+      ariaLabel: 'Bathroom — Select 02 Deluxe Bathroom zone',
+      detailImageSrc: assetUrl('media/master-02-zone-bathroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 02 Deluxe Bathroom in honed cream travertine with floating double vanity, wide backlit mirror, brushed brass fixtures, and frameless walk-in rain shower.',
+    },
+  ],
+}
+
+export const MASTER_03_EXECUTIVE: MasterFloorOverviewConfig = {
+  id: 'master-03',
+  code: '03',
+  title: 'Executive Suite',
+  category: 'Executive',
+  designDirection: 'Corner Panorama Suite',
+  overviewImageSrc: assetUrl('media/master-03-overview.webp'),
+  overviewImageAlt:
+    'Architectural isometric cutaway overview of the 03 Executive Corner Panorama Suite featuring a 4-seat dining alcove, recessed wine cabinet, window daybed, semi-open dressing wardrobe, and freestanding tub beside arched glazing.',
+  viewBoxWidth: 1600,
+  viewBoxHeight: 900,
+  zones: [
+    {
+      id: 'bedroom',
+      name: 'Bedroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 1072, y: 315 },
+      pinAnchor: { x: 67, y: 35 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'up-right',
+      placement: 'Curved panoramic corner · Window daybed & wardrobe',
+      scope:
+        'Corner master bedroom pairing a curved fluted dark walnut headboard with a semi-open backlit walnut dressing wardrobe and a built-in ivory daybed along the curved panoramic facade.',
+      ariaLabel: 'Bedroom — Select 03 Executive Bedroom zone',
+      detailImageSrc: assetUrl('media/master-03-zone-bedroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 03 Executive Bedroom with curved fluted walnut headboard, semi-open walnut dressing wardrobe, and curved panoramic window daybed.',
+    },
+    {
+      id: 'living-area',
+      name: 'Living Area',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 848, y: 423 },
+      pinAnchor: { x: 53, y: 47 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'up-left',
+      placement: 'Executive lounge · 4-seat dining & wine alcove',
+      scope:
+        'Expanded executive living salon combining curved bouclé lounge seating with a dedicated 4-seat honed travertine dining alcove and a recessed backlit walnut wine & tea cabinet.',
+      ariaLabel: 'Living Area — Select 03 Executive Living Area zone',
+      detailImageSrc: assetUrl('media/master-03-zone-living-area.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 03 Executive Living Area showing the 4-seat travertine dining alcove, backlit walnut wine cabinet, bouclé lounge seating, and arched facade windows.',
+    },
+    {
+      id: 'bathroom',
+      name: 'Bathroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 608, y: 612 },
+      pinAnchor: { x: 38, y: 68 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'down-left',
+      placement: 'Panoramic window bath · Freestanding soaking tub',
+      scope:
+        'Honed travertine corner bath sanctuary featuring a sculpted freestanding oval soaking tub set beside arched panoramic glazing, double travertine vanity, and separate walk-in rain shower.',
+      ariaLabel: 'Bathroom — Select 03 Executive Bathroom zone',
+      detailImageSrc: assetUrl('media/master-03-zone-bathroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 03 Executive Bathroom featuring a freestanding oval soaking tub beside arched panoramic night windows, double travertine vanity, and glass rain shower.',
+    },
+  ],
+}
+
+export const MASTER_04_PREMIUM: MasterFloorOverviewConfig = {
+  id: 'master-04',
+  code: '04',
+  title: 'Premium Suite',
+  category: 'Premium Suite',
+  designDirection: 'Dual-Zone Corner Suite',
+  overviewImageSrc: assetUrl('media/master-04-overview.webp'),
+  overviewImageAlt:
+    'Architectural isometric cutaway overview of the 04 Premium Dual-Zone Corner Suite featuring an L-shaped dual-facade living and bar wing, sliding fluted walnut slat screen, master bedroom wing, and balcony spa bathroom.',
+  viewBoxWidth: 1600,
+  viewBoxHeight: 900,
+  zones: [
+    {
+      id: 'bedroom',
+      name: 'Bedroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 1072, y: 315 },
+      pinAnchor: { x: 67, y: 35 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'up-right',
+      placement: 'Private sleeping wing · Walk-in closet & river view',
+      scope:
+        'Secluded master wing behind a sliding vertical fluted walnut slat screen, complete with a full walk-in walnut dressing closet, curved headboard wall, and curved panoramic daybed.',
+      ariaLabel: 'Bedroom — Select 04 Premium Suite Bedroom zone',
+      detailImageSrc: assetUrl('media/master-04-zone-bedroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 04 Premium Suite Bedroom with sliding walnut slat screen, walk-in walnut dressing closet, curved headboard, and curved arched window overlooking the river.',
+    },
+    {
+      id: 'living-area',
+      name: 'Living Area',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 592, y: 504 },
+      pinAnchor: { x: 37, y: 56 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'down-left',
+      placement: 'Dual-facade L-wing · Travertine bar island',
+      scope:
+        'Expansive corner living wing wrapped by two arched glass facades, featuring a modular ivory bouclé sectional, monolithic honed travertine bar island with 3 walnut stools, and sliding walnut slat partition.',
+      ariaLabel: 'Living Area — Select 04 Premium Suite Living Area zone',
+      detailImageSrc: assetUrl('media/master-04-zone-living-area.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 04 Premium Suite Living Area with dual arched panoramic windows, monolithic travertine bar island, fluted walnut TV wall, and sliding slat partition.',
+    },
+    {
+      id: 'bathroom',
+      name: 'Bathroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 992, y: 513 },
+      pinAnchor: { x: 62, y: 57 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'down-right',
+      placement: 'Balcony spa suite · Soaking tub & rain shower',
+      scope:
+        'Resort-caliber travertine spa bathroom featuring a freestanding oval soaking tub facing a planted greenery balcony alcove, double floating vanity with brass sconces, and separate frameless rain shower.',
+      ariaLabel: 'Bathroom — Select 04 Premium Suite Bathroom zone',
+      detailImageSrc: assetUrl('media/master-04-zone-bathroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 04 Premium Suite Spa Bathroom with freestanding tub beside arched greenery balcony doors, double travertine vanity, and frameless walk-in glass rain shower.',
+    },
+  ],
+}
+
+export const MASTER_05_SIGNATURE: MasterFloorOverviewConfig = {
+  id: 'master-05',
+  code: '05',
+  title: 'Signature Suite',
+  category: 'Signature Suite',
+  designDirection: 'Sky Penthouse Residence',
+  overviewImageSrc: assetUrl('media/master-05-overview.webp'),
+  overviewImageAlt:
+    'Architectural isometric cutaway overview of the 05 Signature Suite Sky Penthouse Residence opening onto a palm-landscaped sky terrace with an illuminated champagne-gold slatted pergola canopy.',
+  viewBoxWidth: 1600,
+  viewBoxHeight: 900,
+  overviewOnly: true,
+  // TODO (Package G.3b): Attach 3 zone detail images once master-05-zone-*.webp are finalized:
+  // - living-area: pinAnchor { x: 37, y: 58 }, pinLabelDirection: 'down-left'
+  // - bathroom:    pinAnchor { x: 61, y: 58 }, pinLabelDirection: 'down-right'
+  // - bedroom:     pinAnchor { x: 67, y: 34 }, pinLabelDirection: 'up-right'
+  zones: [],
+}
+
+export const MASTER_FLOOR_REGISTRY: Readonly<
+  Record<string, MasterFloorOverviewConfig>
+> = {
+  'master-01': MASTER_01_SUPERIOR,
+  'master-02': MASTER_02_DELUXE,
+  'master-03': MASTER_03_EXECUTIVE,
+  'master-04': MASTER_04_PREMIUM,
+  'master-05': MASTER_05_SIGNATURE,
 }

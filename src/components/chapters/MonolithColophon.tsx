@@ -2,6 +2,10 @@ import { useBooking } from '../../context/BookingContext'
 import { useRevealOnScroll } from '../../hooks/useRevealOnScroll'
 import { NikoLogo } from '../NikoLogo'
 
+export interface MonolithColophonProps {
+  readonly onReplayIntro?: () => void
+}
+
 const CHAPTER_LINKS: readonly { readonly id: string; readonly label: string }[] =
   [
     { id: 'the-tower', label: 'The Tower' },
@@ -11,7 +15,7 @@ const CHAPTER_LINKS: readonly { readonly id: string; readonly label: string }[] 
     { id: 'hospitality', label: 'Hospitality' },
   ]
 
-export function MonolithColophon() {
+export function MonolithColophon({ onReplayIntro }: MonolithColophonProps) {
   const { openBookingDrawer } = useBooking()
   const { ref, isVisible } = useRevealOnScroll<HTMLElement>({ threshold: 0.1 })
 
@@ -67,11 +71,23 @@ export function MonolithColophon() {
           ))}
         </nav>
 
-        <p className="colophon__disclaimer">
-          Architectural &amp; reservation preview concept for NIKO Tower Hotel.
-          Interactive spatial floorplans and stay preferences are presented for
-          demonstration purposes.
-        </p>
+        <div className="colophon__bottom">
+          <p className="colophon__disclaimer">
+            Architectural &amp; reservation preview concept for NIKO Tower
+            Hotel. Interactive spatial floorplans and stay preferences are
+            presented for demonstration purposes.
+          </p>
+
+          {onReplayIntro ? (
+            <button
+              type="button"
+              className="colophon__replay"
+              onClick={onReplayIntro}
+            >
+              Replay Intro
+            </button>
+          ) : null}
+        </div>
       </div>
     </footer>
   )

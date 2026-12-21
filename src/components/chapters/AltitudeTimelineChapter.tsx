@@ -63,8 +63,8 @@ export function AltitudeTimelineChapter({
           </h2>
           <p className="chapter__lead">
             Five distinct architectural tiers rise within the curved monolith.
-            Explore the completed 01 Superior spatial floorplan directly inside
-            the tower elevation.
+            Select any residence tier to inspect its spatial floorplan directly
+            inside the tower elevation.
           </p>
         </header>
 
@@ -102,7 +102,11 @@ export function AltitudeTimelineChapter({
                     <p className="altitude-node__meta">{band.identityCue}</p>
                     {floorDetail ? (
                       <p className="altitude-node__zones">
-                        {floorDetail.zones.map((zone) => zone.name).join(' · ')}
+                        {floorDetail.zones.length > 0
+                          ? floorDetail.zones
+                              .map((zone) => zone.name)
+                              .join(' · ')
+                          : 'Sky Terrace · Spatial Overview'}
                       </p>
                     ) : null}
                   </div>

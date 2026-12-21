@@ -38,6 +38,7 @@ export function BookingDrawer({ config, floorRegistry }: BookingDrawerProps) {
   const isOpen = viewState === 'booking_drawer'
   const todayIso = useMemo(() => getLocalTodayIso(), [])
 
+  const [draftSuiteId, setDraftSuiteId] = useState<string>('master-01')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -51,10 +52,14 @@ export function BookingDrawer({ config, floorRegistry }: BookingDrawerProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
-  const activeSuiteId =
-    selectedFloorId && floorRegistry[selectedFloorId]
-      ? selectedFloorId
-      : 'master-01'
+  // Sync drawer suite selection whenever BookingContext opens with a chosen floor
+  useEffect(() => {
+    if (selectedFloorId && floorRegistry[selectedFloorId]) {
+      setDraftSuiteId(selectedFloorId)
+    }
+  }, [selectedFloorId, floorRegistry, isOpen])
+
+  const activeSuiteId = floorRegistry[draftSuiteId] ? draftSuiteId : 'master-01'
   const activeSuite = floorRegistry[activeSuiteId] ?? floorRegistry['master-01']
   const suiteLabel = `${activeSuite.code} · ${activeSuite.category} — ${activeSuite.designDirection}`
 
@@ -312,6 +317,17 @@ export function BookingDrawer({ config, floorRegistry }: BookingDrawerProps) {
                       disabled={!isAvailable}
                       className="booking-drawer__suite-option"
                       data-selected={isSelected ? 'true' : 'false'}
+                      onClick={() => {
+                        if (isAvailable) {
+                          setDraftSuiteId(band.masterFloorId)
+                          if (errors.suiteId) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              suiteId: undefined,
+                            }))
+                          }
+                        }
+                      }}
                     >
                       <span className="booking-drawer__suite-main">
                         <span className="booking-drawer__suite-code">
@@ -322,7 +338,11 @@ export function BookingDrawer({ config, floorRegistry }: BookingDrawerProps) {
                         </span>
                       </span>
                       <span className="booking-drawer__suite-tag">
-                        {isAvailable ? 'Demo Ready' : 'Private Preview Soon'}
+                        {isSelected
+                          ? 'Selected'
+                          : isAvailable
+                            ? 'Available'
+                            : 'Private Preview Soon'}
                       </span>
                     </button>
                   )

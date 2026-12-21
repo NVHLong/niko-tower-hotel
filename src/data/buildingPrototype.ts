@@ -35,8 +35,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       masterFloorId: 'master-05',
       code: '05',
       category: 'Signature Suite',
-      identityCue: 'Private Preview Soon',
-      status: 'coming-soon',
+      identityCue: 'Sky Penthouse Residence',
+      status: 'available',
       polygons: [
         {
           role: 'primary-facade',
@@ -52,7 +52,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       bottomSlabLine: '708,236 744,230 814,230 859,239 1041,273',
       anchor: { x: 859, y: 186 },
       calloutOrigin: { x: 1047, y: 236 },
-      ariaLabel: 'Master 05 — Signature Suite (Coming later)',
+      ariaLabel:
+        '05 — Signature Suite (Sky Penthouse Residence) — Open Spatial Overview',
     },
     {
       id: 'band-master-04',
@@ -60,8 +61,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       masterFloorId: 'master-04',
       code: '04',
       category: 'Premium Suite',
-      identityCue: 'Private Preview Soon',
-      status: 'coming-soon',
+      identityCue: 'Dual-Zone Corner Suite',
+      status: 'available',
       polygons: [
         {
           role: 'primary-facade',
@@ -77,7 +78,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       bottomSlabLine: '708,326 744,323 814,323 859,329 1041,349',
       anchor: { x: 859, y: 278 },
       calloutOrigin: { x: 1047, y: 313 },
-      ariaLabel: 'Master 04 — Premium Suite (Coming later)',
+      ariaLabel:
+        '04 — Premium Suite (Dual-Zone Corner Suite) — Enter Floor Overview and Room Details',
     },
     {
       id: 'band-master-03',
@@ -85,8 +87,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       masterFloorId: 'master-03',
       code: '03',
       category: 'Executive',
-      identityCue: 'Private Preview Soon',
-      status: 'coming-soon',
+      identityCue: 'Corner Panorama Suite',
+      status: 'available',
       polygons: [
         {
           role: 'primary-facade',
@@ -102,7 +104,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       bottomSlabLine: '708,419 744,419 814,419 859,420 1041,428',
       anchor: { x: 859, y: 373 },
       calloutOrigin: { x: 1047, y: 390 },
-      ariaLabel: 'Master 03 — Executive (Coming later)',
+      ariaLabel:
+        '03 — Executive (Corner Panorama Suite) — Enter Floor Overview and Room Details',
     },
     {
       id: 'band-master-02',
@@ -110,8 +113,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       masterFloorId: 'master-02',
       code: '02',
       category: 'Deluxe',
-      identityCue: 'Private Preview Soon',
-      status: 'coming-soon',
+      identityCue: 'Open-Plan Lounge Suite',
+      status: 'available',
       polygons: [
         {
           role: 'primary-facade',
@@ -127,7 +130,8 @@ export const NIKO_BUILDING_PROTOTYPE: BuildingExplorerConfig = {
       bottomSlabLine: '708,515 744,519 814,519 859,516 1041,506',
       anchor: { x: 859, y: 471 },
       calloutOrigin: { x: 1047, y: 469 },
-      ariaLabel: 'Master 02 — Deluxe (Coming later)',
+      ariaLabel:
+        '02 — Deluxe (Open-Plan Lounge Suite) — Enter Floor Overview and Room Details',
     },
     {
       id: 'band-master-01',

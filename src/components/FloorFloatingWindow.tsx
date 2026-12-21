@@ -44,9 +44,20 @@ export function FloorFloatingWindow({
   const swapTimerRef = useRef<number | null>(null)
   const requestIdRef = useRef(0)
 
-  const activeZone: FloorHotspotZone | null =
-    floor.zones.find((z) => z.id === activeZoneId) ?? null
+  const hasZones = !floor.overviewOnly && floor.zones.length > 0
+  const activeZone: FloorHotspotZone | null = hasZones
+    ? (floor.zones.find((z) => z.id === activeZoneId) ?? null)
+    : null
   const isZoneDetail = Boolean(isOpen && activeZone)
+
+  // Clear stale zone imagery when switching between floors
+  useEffect(() => {
+    setCurrentDetail(null)
+    setPreviousDetail(null)
+    setIsSwappingZone(false)
+    setIsExpanded(false)
+    setLastPinOrigin({ x: 50, y: 50 })
+  }, [floor.id])
 
   // Keep transform-origin locked to the active (or last-selected) zone's pinAnchor
   useEffect(() => {
@@ -209,38 +220,42 @@ export function FloorFloatingWindow({
                   alt={floor.overviewImageAlt}
                   width={floor.viewBoxWidth}
                   height={floor.viewBoxHeight}
+                  loading="lazy"
+                  decoding="async"
                   draggable={false}
                 />
 
-                <div
-                  className="floor-pin-layer"
-                  role="group"
-                  aria-label="Suite interior hotspots"
-                >
-                  {floor.zones.map((zone) => (
-                    <button
-                      key={zone.id}
-                      type="button"
-                      className={`floor-pin floor-pin--${zone.pinLabelDirection}`}
-                      style={{
-                        left: `${zone.pinAnchor.x}%`,
-                        top: `${zone.pinAnchor.y}%`,
-                      }}
-                      aria-label={zone.ariaLabel}
-                      onClick={() => onSelectZone(zone.id as ActiveZoneId)}
-                    >
-                      <span className="floor-pin__ring" aria-hidden="true" />
-                      <span className="floor-pin__dot" aria-hidden="true" />
-                      <span
-                        className="floor-pin__callout"
-                        aria-hidden="true"
+                {hasZones ? (
+                  <div
+                    className="floor-pin-layer"
+                    role="group"
+                    aria-label="Suite interior hotspots"
+                  >
+                    {floor.zones.map((zone) => (
+                      <button
+                        key={zone.id}
+                        type="button"
+                        className={`floor-pin floor-pin--${zone.pinLabelDirection}`}
+                        style={{
+                          left: `${zone.pinAnchor.x}%`,
+                          top: `${zone.pinAnchor.y}%`,
+                        }}
+                        aria-label={zone.ariaLabel}
+                        onClick={() => onSelectZone(zone.id as ActiveZoneId)}
                       >
-                        <span className="floor-pin__leader" />
-                        <span className="floor-pin__label">{zone.name}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                        <span className="floor-pin__ring" aria-hidden="true" />
+                        <span className="floor-pin__dot" aria-hidden="true" />
+                        <span
+                          className="floor-pin__callout"
+                          aria-hidden="true"
+                        >
+                          <span className="floor-pin__leader" />
+                          <span className="floor-pin__label">{zone.name}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
               {/* Layer 2 Zoom Target: Crossfaded Room Detail Photograph */}
@@ -257,6 +272,8 @@ export function FloorFloatingWindow({
                     src={previousDetail.src}
                     alt=""
                     aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                   />
                 ) : null}
@@ -269,6 +286,8 @@ export function FloorFloatingWindow({
                     }`}
                     src={currentDetail.src}
                     alt={currentDetail.alt}
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                   />
                 ) : null}
@@ -326,21 +345,27 @@ export function FloorFloatingWindow({
             >
               Overview
             </button>
-            {floor.zones.map((zone) => {
-              const isActive = activeZoneId === zone.id
-              return (
-                <button
-                  key={zone.id}
-                  type="button"
-                  className="floor-window__tab"
-                  data-active={isActive ? 'true' : 'false'}
-                  aria-pressed={isActive}
-                  onClick={() => onSelectZone(zone.id as ActiveZoneId)}
-                >
-                  {zone.name}
-                </button>
-              )
-            })}
+            {hasZones ? (
+              floor.zones.map((zone) => {
+                const isActive = activeZoneId === zone.id
+                return (
+                  <button
+                    key={zone.id}
+                    type="button"
+                    className="floor-window__tab"
+                    data-active={isActive ? 'true' : 'false'}
+                    aria-pressed={isActive}
+                    onClick={() => onSelectZone(zone.id as ActiveZoneId)}
+                  >
+                    {zone.name}
+                  </button>
+                )
+              })
+            ) : (
+              <span className="floor-window__overview-note">
+                Interior zone views coming soon
+              </span>
+            )}
           </nav>
 
           <button

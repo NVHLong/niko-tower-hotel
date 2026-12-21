@@ -1,99 +1,68 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { NikoLogo } from './NikoLogo'
 import './OpeningCinematic.css'
 
-const SESSION_KEY = 'niko_intro_seen'
+export type IntroPhase =
+  | 'darkness'
+  | 'emerge'
+  | 'illuminate'
+  | 'reveal'
+  | 'brand'
+  | 'enter'
+  | 'done'
 
-function shouldPlayIntro(): boolean {
-  if (typeof window === 'undefined') return false
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return false
-  }
-  try {
-    return window.sessionStorage.getItem(SESSION_KEY) !== '1'
-  } catch {
-    return true
-  }
-}
-
-function markIntroSeen(): void {
-  try {
-    window.sessionStorage.setItem(SESSION_KEY, '1')
-  } catch {
-    // Ignore storage restriction errors in private browsing
-  }
+export interface OpeningCinematicProps {
+  readonly phase: IntroPhase
+  readonly onSkip: () => void
 }
 
 /**
- * Brief (~2s) one-per-session opening veil over the already-mounted Hero.
- * Unmounts completely upon completion or skip so Hero interaction is never blocked.
+ * 6-Scene Architectural Awakening overlay (Scenes 01–04 drive SpatialHeroExplorer directly;
+ * Scene 05 reveals the NIKO logo; Scene 06 fades into the interactive experience).
+ * Unmounts completely when `phase === 'done'`.
  */
-export function OpeningCinematic() {
-  const [mounted, setMounted] = useState<boolean>(() => shouldPlayIntro())
-  const [exiting, setExiting] = useState(false)
-  const exitTimerRef = useRef<number | null>(null)
-  const unmountTimerRef = useRef<number | null>(null)
-
-  const clearTimers = () => {
-    if (exitTimerRef.current !== null) {
-      window.clearTimeout(exitTimerRef.current)
-      exitTimerRef.current = null
-    }
-    if (unmountTimerRef.current !== null) {
-      window.clearTimeout(unmountTimerRef.current)
-      unmountTimerRef.current = null
-    }
-  }
-
-  const dismissNow = useCallback(() => {
-    clearTimers()
-    markIntroSeen()
-    setExiting(true)
-    unmountTimerRef.current = window.setTimeout(() => {
-      setMounted(false)
-    }, 260)
-  }, [])
-
+export function OpeningCinematic({ phase, onSkip }: OpeningCinematicProps) {
   useEffect(() => {
-    if (!mounted) return
-
-    exitTimerRef.current = window.setTimeout(() => {
-      markIntroSeen()
-      setExiting(true)
-      unmountTimerRef.current = window.setTimeout(() => {
-        setMounted(false)
-      }, 560)
-    }, 1520)
+    if (phase === 'done') return
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        dismissNow()
+        onSkip()
       }
     }
+
     window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [phase, onSkip])
 
-    return () => {
-      clearTimers()
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [mounted, dismissNow])
+  if (phase === 'done') return null
 
-  if (!mounted) return null
+  const showBrand = phase === 'brand'
 
   return (
     <div
       className="opening-cinematic"
-      data-exiting={exiting ? 'true' : 'false'}
+      data-phase={phase}
       role="presentation"
-      onClick={dismissNow}
+      onClick={onSkip}
     >
-      <div className="opening-cinematic__center">
-        <div className="opening-cinematic__logo">
-          <NikoLogo variant="shimmer" height={72} />
+      <div
+        className="opening-cinematic__brand-veil"
+        data-visible={showBrand ? 'true' : 'false'}
+        aria-hidden={!showBrand}
+      >
+        <div className="opening-cinematic__center">
+          <div className="opening-cinematic__mask">
+            <div className="opening-cinematic__logo">
+              <NikoLogo variant="shimmer" height={96} />
+            </div>
+          </div>
+          <span className="opening-cinematic__hairline" aria-hidden="true" />
+          <p className="opening-cinematic__subtitle">
+            Hotel &amp; Private Residences
+          </p>
         </div>
-        <span className="opening-cinematic__hairline" aria-hidden="true" />
-        <p className="opening-cinematic__title">NIKO TOWER</p>
       </div>
 
       <button
@@ -101,9 +70,9 @@ export function OpeningCinematic() {
         className="opening-cinematic__skip"
         onClick={(event) => {
           event.stopPropagation()
-          dismissNow()
+          onSkip()
         }}
-        aria-label="Skip opening introduction"
+        aria-label="Skip opening architectural awakening"
       >
         Skip Intro
       </button>

@@ -78,14 +78,22 @@ export function calculateNights(checkIn: string, checkOut: string): number {
   return Math.round(diffMs / 86_400_000)
 }
 
+const VALID_SUITE_IDS = new Set([
+  'master-01',
+  'master-02',
+  'master-03',
+  'master-04',
+  'master-05',
+])
+
 export function validateBookingInput(
   input: BookingFormInput,
 ): BookingValidationResult {
   const errors: BookingValidationErrors = {}
   const todayIso = getLocalTodayIso()
 
-  if (input.suiteId !== 'master-01') {
-    errors.suiteId = 'Only 01 · Superior is currently open for demo preview.'
+  if (!VALID_SUITE_IDS.has(input.suiteId)) {
+    errors.suiteId = 'Please select a valid residence tier.'
   }
 
   const parsedCheckIn = parseLocalDate(input.checkIn)

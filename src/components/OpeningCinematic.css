@@ -1,3 +1,4 @@
+/* 6-Scene Architectural Awakening Overlay (z-index: 80; unmounts completely on 'done') */
 .opening-cinematic {
   position: fixed;
   inset: 0;
@@ -6,25 +7,32 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(
-      ellipse 60% 50% at 50% 48%,
-      rgba(201, 169, 110, 0.08) 0%,
-      rgba(12, 16, 19, 0) 65%
-    ),
-    var(--color-overview-bg);
-  opacity: 1;
-  transform: scale(1) translate3d(0, 0, 0);
-  transition:
-    opacity 540ms var(--ease-cinematic),
-    transform 620ms var(--ease-cinematic);
-  will-change: opacity, transform;
+  pointer-events: auto;
   cursor: pointer;
 }
 
-.opening-cinematic[data-exiting='true'] {
+/* Scene 05 — Brand Reveal Veil (light centered radial so illuminated tower remains clearly visible behind) */
+.opening-cinematic__brand-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    ellipse 54% 50% at 50% 48%,
+    rgba(10, 11, 13, 0.5) 0%,
+    rgba(10, 11, 13, 0.3) 56%,
+    rgba(10, 11, 13, 0.14) 100%
+  );
   opacity: 0;
-  transform: scale(1.025) translate3d(0, 0, 0);
   pointer-events: none;
+  transition: opacity 640ms var(--ease-cinematic);
+  will-change: opacity;
+}
+
+.opening-cinematic__brand-veil[data-visible='true'] {
+  opacity: 1;
 }
 
 .opening-cinematic__center {
@@ -32,26 +40,30 @@
   flex-direction: column;
   align-items: center;
   gap: 20px;
-  pointer-events: none;
+}
+
+.opening-cinematic__mask {
+  overflow: hidden;
+  padding: 6px 4px;
 }
 
 .opening-cinematic__logo {
-  animation: openingLogoReveal 900ms var(--ease-cinematic) both;
+  transform: translate3d(0, 28px, 0);
+  opacity: 0;
+  transition:
+    transform 760ms var(--ease-cinematic),
+    opacity 640ms var(--ease-cinematic);
+  will-change: transform, opacity;
 }
 
-@keyframes openingLogoReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+.opening-cinematic__brand-veil[data-visible='true'] .opening-cinematic__logo {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
 }
 
 .opening-cinematic__hairline {
-  width: 148px;
+  display: block;
+  width: 120px;
   height: 1px;
   background: linear-gradient(
     90deg,
@@ -59,47 +71,44 @@
     var(--color-accent-light) 50%,
     rgba(201, 169, 110, 0) 100%
   );
+  transform: scaleX(0);
   transform-origin: center;
-  animation: openingHairlineDraw 1100ms var(--ease-cinematic) 180ms both;
+  transition: transform 740ms var(--ease-cinematic) 120ms;
+  will-change: transform;
 }
 
-@keyframes openingHairlineDraw {
-  from {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
+.opening-cinematic__brand-veil[data-visible='true']
+  .opening-cinematic__hairline {
+  transform: scaleX(1);
 }
 
-.opening-cinematic__title {
+.opening-cinematic__subtitle {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 400;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: var(--color-text-primary);
-  animation: openingTitleFade 820ms var(--ease-cinematic) 360ms both;
+  color: var(--color-text-secondary);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 620ms var(--ease-cinematic) 180ms,
+    transform 680ms var(--ease-cinematic) 180ms;
 }
 
-@keyframes openingTitleFade {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 0.92;
-    transform: translate3d(0, 0, 0);
-  }
+.opening-cinematic__brand-veil[data-visible='true']
+  .opening-cinematic__subtitle {
+  opacity: 0.9;
+  transform: translate3d(0, 0, 0);
 }
 
+/* Ultra-slim Skip Intro Button (>= 44x44px touch target) */
 .opening-cinematic__skip {
   position: fixed;
   right: 28px;
   bottom: 24px;
+  z-index: 82;
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -108,20 +117,23 @@
   min-height: 44px;
   padding: 0 14px;
   background: transparent;
-  border: 1px solid rgba(201, 169, 110, 0.32);
-  border-radius: var(--radius-sm);
+  border: 1px solid rgba(242, 236, 225, 0.16);
+  border-radius: 0;
   color: var(--color-text-secondary);
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
+  font-size: 0.5625rem;
+  font-weight: 400;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    color var(--duration-micro) var(--ease-cinematic),
+    border-color var(--duration-micro) var(--ease-cinematic);
 }
 
 .opening-cinematic__skip:hover {
   color: var(--color-accent-light);
-  border-color: var(--color-accent-light);
+  border-color: rgba(201, 169, 110, 0.48);
 }
 
 @media (max-width: 767px) {
