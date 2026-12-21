@@ -27,6 +27,7 @@ export interface SpatialHeroExplorerProps {
   readonly floorRegistry: Readonly<Record<string, MasterFloorOverviewConfig>>
   readonly introPhase: IntroPhase
   readonly introLitCount: number
+  readonly introSkipped?: boolean
 }
 
 interface ConnectorCoords {
@@ -42,6 +43,7 @@ export function SpatialHeroExplorer({
   floorRegistry,
   introPhase,
   introLitCount,
+  introSkipped = false,
 }: SpatialHeroExplorerProps) {
   const {
     checkIn,
@@ -418,6 +420,7 @@ export function SpatialHeroExplorer({
       data-view-state={viewState}
       data-intro-phase={introPhase}
       data-chrome-visible={isChromeVisible ? 'true' : 'false'}
+      data-intro-skipped={introSkipped ? 'true' : 'false'}
       aria-label="NIKO Tower Spatial Explorer"
       onPointerMove={handleHeroPointerMove}
       onPointerLeave={handleHeroPointerLeave}

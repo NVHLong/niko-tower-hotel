@@ -30,6 +30,7 @@ export function HomePage() {
   )
   const [introLitCount, setIntroLitCount] = useState(0)
   const [introRunId, setIntroRunId] = useState(0)
+  const [introSkipped, setIntroSkipped] = useState(false)
   const timersRef = useRef<number[]>([])
 
   const clearIntroTimers = useCallback(() => {
@@ -42,16 +43,18 @@ export function HomePage() {
   const handleSkipIntro = useCallback(() => {
     clearIntroTimers()
     setIntroLitCount(0)
+    setIntroSkipped(true)
     setIntroPhase('done')
   }, [clearIntroTimers])
 
   const handleReplayIntro = useCallback(() => {
     closeFloor()
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
     const heroEl = document.getElementById('the-tower')
     if (heroEl) {
       heroEl.scrollIntoView({ behavior: 'auto', block: 'start' })
-    } else if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'auto' })
     }
 
     if (prefersReducedMotion()) {
@@ -59,6 +62,7 @@ export function HomePage() {
     }
 
     clearIntroTimers()
+    setIntroSkipped(false)
     setIntroLitCount(0)
     setIntroPhase('darkness')
     setIntroRunId((n) => n + 1)
@@ -106,9 +110,9 @@ export function HomePage() {
     // Scene 05 — Brand Reveal (3.15s)
     schedule(3150, () => setIntroPhase('brand'))
 
-    // Scene 06 — Enter the Experience (3.85s -> done at 4.35s)
+    // Scene 06 — Enter the Experience (3.85s -> done at 4.55s for smooth mobile settle)
     schedule(3850, () => setIntroPhase('enter'))
-    schedule(4350, () => {
+    schedule(4550, () => {
       setIntroPhase('done')
     })
 
@@ -124,6 +128,7 @@ export function HomePage() {
         floorRegistry={MASTER_FLOOR_REGISTRY}
         introPhase={introPhase}
         introLitCount={introLitCount}
+        introSkipped={introSkipped}
       />
 
       <div className="editorial-chapters">
