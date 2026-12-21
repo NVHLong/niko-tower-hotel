@@ -61,11 +61,15 @@ export function SpatialHeroExplorer({
 
   const [hoveredMasterId, setHoveredMasterId] = useState<string | null>(null)
   const [focusedMasterId, setFocusedMasterId] = useState<string | null>(null)
+  const [hasInteractedWithTower, setHasInteractedWithTower] = useState(false)
+  const [firstRunHintReady, setFirstRunHintReady] = useState(false)
+  const [inspectBand, setInspectBand] = useState<BuildingFloorBand | null>(null)
   const [connector, setConnector] = useState<ConnectorCoords | null>(null)
 
   const todayIso = getLocalTodayIso()
   const heroRef = useRef<HTMLElement | null>(null)
   const parallaxRef = useRef<HTMLDivElement | null>(null)
+  const inspectPillRef = useRef<HTMLDivElement | null>(null)
   const windowRef = useRef<HTMLElement | null>(null)
   const anchorRefs = useRef<Record<string, SVGCircleElement | null>>({})
 
@@ -92,10 +96,42 @@ export function SpatialHeroExplorer({
     (selectedFloorId && floorRegistry[selectedFloorId]) ||
     floorRegistry['master-01']
 
+  const firstAvailableBand =
+    [...config.bands].reverse().find((b) => b.status === 'available') ??
+    config.bands[config.bands.length - 1]
+
   const activeBand =
     config.bands.find((b) => b.masterFloorId === selectedFloorId) ??
-    config.bands.find((b) => b.status === 'available') ??
-    config.bands[0]
+    firstAvailableBand
+
+  const showFirstRunHint =
+    !isIntroRunning &&
+    viewState === 'hero' &&
+    !hasInteractedWithTower &&
+    firstRunHintReady
+
+  const markTowerInteracted = useCallback(() => {
+    setHasInteractedWithTower((prev) => (prev ? prev : true))
+  }, [])
+
+  // Delay gentle first-run hint (~450ms) once intro finishes so transition into hero feels calm
+  useEffect(() => {
+    if (isIntroRunning || viewState !== 'hero' || hasInteractedWithTower) {
+      setFirstRunHintReady(false)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setFirstRunHintReady(true)
+    }, 450)
+    return () => window.clearTimeout(timer)
+  }, [isIntroRunning, viewState, hasInteractedWithTower])
+
+  // Hide desktop inspect cursor pill whenever leaving hero or running intro
+  useEffect(() => {
+    if (isIntroRunning || viewState !== 'hero') {
+      setInspectBand(null)
+    }
+  }, [isIntroRunning, viewState])
 
   const highlightedMasterId = isIntroRunning
     ? null
@@ -245,6 +281,15 @@ export function SpatialHeroExplorer({
   const handleHeroPointerLeave = () => {
     pointerTargetRef.current = { x: 0, y: 0 }
     startPointerLoop()
+    setInspectBand(null)
+  }
+
+  const updateInspectPillPos = (event: PointerEvent<SVGGElement>) => {
+    const pill = inspectPillRef.current
+    if (!pill) return
+    const x = Math.min(event.clientX + 16, window.innerWidth - 160)
+    const y = Math.max(76, Math.min(event.clientY - 14, window.innerHeight - 60))
+    pill.style.transform = `translate3d(${x}px, ${y}px, 0)`
   }
 
   // Measure SVG hairline connector between active floor band right edge and gallery drawer left edge (>1024px)
@@ -321,7 +366,9 @@ export function SpatialHeroExplorer({
   const handleBandClick = (band: BuildingFloorBand) => {
     if (isIntroRunning || band.status !== 'available') return
     if (!floorRegistry[band.masterFloorId]) return
+    markTowerInteracted()
     setHoveredMasterId(null)
+    setInspectBand(null)
     selectFloor(band.masterFloorId)
   }
 
@@ -466,7 +513,10 @@ export function SpatialHeroExplorer({
                 preserveAspectRatio="xMidYMid meet"
                 role="group"
                 aria-label="NIKO Tower interactive floor levels"
-                onPointerLeave={() => setHoveredMasterId(null)}
+                onPointerLeave={() => {
+                  setHoveredMasterId(null)
+                  setInspectBand(null)
+                }}
               >
                 <defs>
                   {/* Luminous warm champagne-gold interior bloom strongest at curved seam */}
@@ -584,6 +634,9 @@ export function SpatialHeroExplorer({
                   const isIntroLit =
                     introPhase === 'illuminate' &&
                     bottomUpIndex < introLitCount
+                  const isFirstHintBand =
+                    showFirstRunHint &&
+                    band.masterFloorId === firstAvailableBand.masterFloorId
 
                   return (
                     <g
@@ -594,6 +647,7 @@ export function SpatialHeroExplorer({
                       data-status={band.status}
                       data-active={isActive ? 'true' : 'false'}
                       data-intro-lit={isIntroLit ? 'true' : 'false'}
+                      data-first-hint={isFirstHintBand ? 'true' : 'false'}
                       data-selected={isSelected ? 'true' : 'false'}
                       role="button"
                       tabIndex={isAvailable && !isIntroRunning ? 0 : -1}
@@ -604,16 +658,35 @@ export function SpatialHeroExplorer({
                         if (isIntroRunning || event.pointerType === 'touch') {
                           return
                         }
+                        markTowerInteracted()
                         setHoveredMasterId(band.masterFloorId)
+                        if (viewState === 'hero') {
+                          setInspectBand(band)
+                          updateInspectPillPos(event)
+                        }
+                      }}
+                      onPointerMove={(event) => {
+                        if (
+                          isIntroRunning ||
+                          viewState !== 'hero' ||
+                          event.pointerType === 'touch'
+                        ) {
+                          return
+                        }
+                        updateInspectPillPos(event)
                       }}
                       onPointerLeave={(event) => {
                         if (event.pointerType === 'touch') return
                         setHoveredMasterId((curr) =>
                           curr === band.masterFloorId ? null : curr,
                         )
+                        setInspectBand((curr) =>
+                          curr?.id === band.id ? null : curr,
+                        )
                       }}
                       onFocus={() => {
                         if (!isIntroRunning) {
+                          markTowerInteracted()
                           setFocusedMasterId(band.masterFloorId)
                         }
                       }}
@@ -662,6 +735,31 @@ export function SpatialHeroExplorer({
             </svg>
 
             <div className="tower-stage__vignette" aria-hidden="true" />
+
+            {/* Single Minimal Anchor Callout on First Available Floor (01), locked inside parallax scene */}
+            <button
+              type="button"
+              className="tower-anchor-callout"
+              data-visible={showFirstRunHint ? 'true' : 'false'}
+              style={{
+                left: `${((firstAvailableBand.calloutOrigin.x / config.viewBoxWidth) * 100).toFixed(2)}%`,
+                top: `${((firstAvailableBand.calloutOrigin.y / config.viewBoxHeight) * 100).toFixed(2)}%`,
+              }}
+              tabIndex={showFirstRunHint ? 0 : -1}
+              aria-hidden={!showFirstRunHint}
+              aria-label={`Explore ${firstAvailableBand.code} ${firstAvailableBand.category}`}
+              onClick={() => handleBandClick(firstAvailableBand)}
+            >
+              <span className="tower-anchor-callout__pulse" aria-hidden="true" />
+              <span className="tower-anchor-callout__dot" aria-hidden="true" />
+              <span className="tower-anchor-callout__line" aria-hidden="true" />
+              <span className="tower-anchor-callout__label tower-anchor-callout__label--desktop">
+                {firstAvailableBand.code} &middot; Explore Suite
+              </span>
+              <span className="tower-anchor-callout__label tower-anchor-callout__label--touch">
+                {firstAvailableBand.code} &middot; Tap to Explore
+              </span>
+            </button>
             </div>
           </div>
         </div>
@@ -682,7 +780,14 @@ export function SpatialHeroExplorer({
             <br />
             <em>Vertical Sanctuary</em>
           </h1>
-          <p className="hero-editorial__hint">Select an elevation to enter</p>
+          <p className="hero-editorial__hint">
+            <span className="hero-editorial__hint--desktop">
+              Hover or click a floor to explore
+            </span>
+            <span className="hero-editorial__hint--touch">
+              Tap a floor or level to explore
+            </span>
+          </p>
         </div>
 
         <div
@@ -698,64 +803,94 @@ export function SpatialHeroExplorer({
         </div>
       </div>
 
-      {/* Whisper-thin Vertical Elevation Ruler (Desktop >1024px, z-index: 18) */}
+      {/* Interactive Elevation Floor Strip (2-way linked with tower on desktop & mobile, z-index: 18) */}
       <nav
         className="elevation-ruler"
-        aria-label="Tower elevation levels"
+        data-hidden={isFloorOpen ? 'true' : 'false'}
+        aria-label="Select a floor level"
         onPointerLeave={() => setHoveredMasterId(null)}
       >
-        <span className="elevation-ruler__rail" aria-hidden="true" />
-        <span
-          className="elevation-ruler__indicator"
-          data-visible={highlightedIndex >= 0 ? 'true' : 'false'}
-          style={{
-            transform: `translate3d(0, ${Math.max(0, highlightedIndex) * 44 + 11}px, 0)`,
-          }}
-          aria-hidden="true"
-        />
+        <span className="elevation-ruler__heading" aria-hidden="true">
+          Select a Floor
+        </span>
+        <div className="elevation-ruler__track">
+          <span className="elevation-ruler__rail" aria-hidden="true" />
+          <span
+            className="elevation-ruler__indicator"
+            data-visible={highlightedIndex >= 0 ? 'true' : 'false'}
+            style={{
+              transform: `translate3d(0, ${Math.max(0, highlightedIndex) * 44 + 11}px, 0)`,
+            }}
+            aria-hidden="true"
+          />
 
-        <div className="elevation-ruler__list">
-          {config.bands.map((band) => {
-            const isAvailable = band.status === 'available'
-            const isActive = highlightedMasterId === band.masterFloorId
-            return (
-              <button
-                key={`ruler-${band.id}`}
-                type="button"
-                className="elevation-ruler__item"
-                data-status={band.status}
-                data-active={isActive ? 'true' : 'false'}
-                aria-label={band.ariaLabel}
-                aria-pressed={
-                  isFloorOpen && selectedFloorId === band.masterFloorId
-                }
-                onPointerEnter={(event) => {
-                  if (isIntroRunning || event.pointerType === 'touch') return
-                  setHoveredMasterId(band.masterFloorId)
-                }}
-                onFocus={() => {
-                  if (!isIntroRunning) {
-                    setFocusedMasterId(band.masterFloorId)
+          <div className="elevation-ruler__list">
+            {config.bands.map((band) => {
+              const isAvailable = band.status === 'available'
+              const isActive = highlightedMasterId === band.masterFloorId
+              return (
+                <button
+                  key={`ruler-${band.id}`}
+                  type="button"
+                  className="elevation-ruler__item"
+                  data-status={band.status}
+                  data-active={isActive ? 'true' : 'false'}
+                  aria-label={band.ariaLabel}
+                  aria-pressed={
+                    isFloorOpen && selectedFloorId === band.masterFloorId
                   }
-                }}
-                onBlur={() =>
-                  setFocusedMasterId((curr) =>
-                    curr === band.masterFloorId ? null : curr,
-                  )
-                }
-                onClick={() => {
-                  if (isAvailable) {
-                    handleBandClick(band)
+                  onPointerEnter={(event) => {
+                    if (isIntroRunning || event.pointerType === 'touch') return
+                    markTowerInteracted()
+                    setHoveredMasterId(band.masterFloorId)
+                  }}
+                  onFocus={() => {
+                    if (!isIntroRunning) {
+                      markTowerInteracted()
+                      setFocusedMasterId(band.masterFloorId)
+                    }
+                  }}
+                  onBlur={() =>
+                    setFocusedMasterId((curr) =>
+                      curr === band.masterFloorId ? null : curr,
+                    )
                   }
-                }}
-              >
-                <span className="elevation-ruler__tick" aria-hidden="true" />
-                <span className="elevation-ruler__code">{band.code}</span>
-              </button>
-            )
-          })}
+                  onClick={() => {
+                    if (isAvailable) {
+                      handleBandClick(band)
+                    }
+                  }}
+                >
+                  <span className="elevation-ruler__tick" aria-hidden="true" />
+                  <span className="elevation-ruler__code">{band.code}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </nav>
+
+      {/* Desktop-only Micro Inspect Cursor Pill (pointer: fine, hover: hover) */}
+      <div
+        ref={inspectPillRef}
+        className="tower-inspect-pill"
+        data-visible={Boolean(inspectBand && !isIntroRunning && viewState === 'hero') ? 'true' : 'false'}
+        aria-hidden="true"
+      >
+        {inspectBand ? (
+          <>
+            <span className="tower-inspect-pill__code">{inspectBand.code}</span>
+            <span className="tower-inspect-pill__sep">&middot;</span>
+            <span className="tower-inspect-pill__action">
+              {inspectBand.status !== 'available'
+                ? 'Coming Soon'
+                : floorRegistry[inspectBand.masterFloorId]?.overviewOnly
+                  ? 'Overview'
+                  : 'Inspect'}
+            </span>
+          </>
+        ) : null}
+      </div>
 
       {/* Dynamic SVG Hairline Connector (desktop >1024px only) */}
       <svg

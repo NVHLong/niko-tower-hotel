@@ -271,12 +271,56 @@ export const MASTER_05_SIGNATURE: MasterFloorOverviewConfig = {
     'Architectural isometric cutaway overview of the 05 Signature Suite Sky Penthouse Residence opening onto a palm-landscaped sky terrace with an illuminated champagne-gold slatted pergola canopy.',
   viewBoxWidth: 1600,
   viewBoxHeight: 900,
-  overviewOnly: true,
-  // TODO (Package G.3b): Attach 3 zone detail images once master-05-zone-*.webp are finalized:
-  // - living-area: pinAnchor { x: 37, y: 58 }, pinLabelDirection: 'down-left'
-  // - bathroom:    pinAnchor { x: 61, y: 58 }, pinLabelDirection: 'down-right'
-  // - bedroom:     pinAnchor { x: 67, y: 34 }, pinLabelDirection: 'up-right'
-  zones: [],
+  zones: [
+    {
+      id: 'bedroom',
+      name: 'Bedroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 1072, y: 306 },
+      pinAnchor: { x: 67, y: 34 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'up-right',
+      placement: 'Crown master wing · Pergola terrace & dressing gallery',
+      scope:
+        'Flagship master bedroom featuring a curved fluted dark walnut headboard with fine brass inlays, cove-lit ceiling, walk-in backlit walnut dressing gallery, and sliding glass doors opening onto the pergola-shaded outdoor terrace lounge.',
+      ariaLabel: 'Bedroom — Select 05 Signature Suite Bedroom zone',
+      detailImageSrc: assetUrl('media/master-05-zone-bedroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 05 Signature Suite Bedroom with curved fluted dark walnut headboard, brass inlays, walk-in walnut dressing gallery, and sliding glass doors opening onto the illuminated pergola sky terrace.',
+    },
+    {
+      id: 'living-area',
+      name: 'Living Area',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 592, y: 522 },
+      pinAnchor: { x: 37, y: 58 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'down-left',
+      placement: 'Penthouse salon · Bar, formal dining & palm terrace',
+      scope:
+        'Expansive penthouse salon uniting a fluted dark walnut media wall, modular ivory bouclé sectional, oval travertine coffee table, monolithic travertine bar island, and formal dining table beside floor-to-ceiling doors to the palm-lined pergola terrace.',
+      ariaLabel: 'Living Area — Select 05 Signature Suite Living Area zone',
+      detailImageSrc: assetUrl('media/master-05-zone-living-area.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 05 Signature Suite Living Area featuring a fluted walnut TV wall, modular bouclé sectional, travertine bar island, formal dining table, and sliding glass doors to the arched pergola terrace with sun loungers and palms.',
+    },
+    {
+      id: 'bathroom',
+      name: 'Bathroom',
+      requirement: 'mandatory',
+      points: '',
+      anchor: { x: 976, y: 522 },
+      pinAnchor: { x: 61, y: 58 }, // CHECK LIVE ALIGNMENT (±1-2%)
+      pinLabelDirection: 'down-right',
+      placement: 'Resort spa sanctuary · Monolithic stone tub & terrace',
+      scope:
+        'Open resort-style travertine spa bath anchored by a sculpted monolithic stone soaking tub facing floor-to-ceiling sliding doors to the palm and sun-lounger deck, paired with a floating double vanity and frameless glass rain shower.',
+      ariaLabel: 'Bathroom — Select 05 Signature Suite Bathroom zone',
+      detailImageSrc: assetUrl('media/master-05-zone-bathroom.webp'),
+      detailImageAlt:
+        'Eye-level interior view of the 05 Signature Suite Spa Bathroom with a sculpted honed travertine freestanding soaking tub overlooking the palm sky terrace, floating double vanity with backlit mirror, and frameless walk-in glass rain shower.',
+    },
+  ],
 }
 
 export const MASTER_FLOOR_REGISTRY: Readonly<

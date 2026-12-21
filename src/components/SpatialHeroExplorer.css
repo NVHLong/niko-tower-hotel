@@ -369,6 +369,173 @@
   opacity: 0.92;
 }
 
+/* Layer 1: First-Run Gentle Hint on first available floor (01) until first interaction */
+.tower-band[data-first-hint='true'] .tower-band__polygon {
+  opacity: 0.28;
+  animation: firstRunBloomPulse 1.9s var(--ease-cinematic) 1 both;
+}
+
+.tower-band[data-first-hint='true'] .tower-band__slab {
+  opacity: 0.42;
+}
+
+@keyframes firstRunBloomPulse {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.62;
+  }
+  100% {
+    opacity: 0.26;
+  }
+}
+
+/* Layer 3: Single Minimal Anchor Callout (locked inside parallax scene, dark sky outside glass) */
+.tower-anchor-callout {
+  position: absolute;
+  z-index: 5;
+  transform: translate3d(0, -50%, 0);
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 560ms var(--ease-cinematic);
+}
+
+.tower-anchor-callout[data-visible='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tower-anchor-callout__dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-accent-light);
+  box-shadow: 0 0 8px rgba(201, 169, 110, 0.55);
+  flex-shrink: 0;
+}
+
+.tower-anchor-callout__pulse {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 169, 110, 0.45);
+  transform: translate3d(0, -50%, 0) scale(0.5);
+  opacity: 0;
+  pointer-events: none;
+  animation: anchorRipple 2.8s var(--ease-cinematic) infinite;
+}
+
+@keyframes anchorRipple {
+  0% {
+    transform: translate3d(0, -50%, 0) scale(0.45);
+    opacity: 0.42;
+  }
+  75%,
+  100% {
+    transform: translate3d(0, -50%, 0) scale(1.45);
+    opacity: 0;
+  }
+}
+
+.tower-anchor-callout__line {
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--color-accent) 0%,
+    rgba(201, 169, 110, 0.4) 100%
+  );
+  flex-shrink: 0;
+}
+
+.tower-anchor-callout__label {
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-accent-light);
+  text-shadow: 0 1px 10px rgba(8, 9, 11, 0.92);
+  white-space: nowrap;
+}
+
+.tower-anchor-callout__label--touch {
+  display: none;
+}
+
+.tower-anchor-callout:hover .tower-anchor-callout__label {
+  color: var(--color-text-primary);
+}
+
+/* Layer 4: Desktop-Only Micro Inspect Cursor Pill */
+.tower-inspect-pill {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 28;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(10, 11, 13, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(201, 169, 110, 0.34);
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 0.5625rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-cinematic);
+  will-change: transform, opacity;
+}
+
+.tower-inspect-pill[data-visible='true'] {
+  opacity: 1;
+}
+
+.tower-inspect-pill__code {
+  color: var(--color-accent-light);
+}
+
+.tower-inspect-pill__sep {
+  color: rgba(201, 169, 110, 0.5);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .tower-inspect-pill {
+    display: none;
+  }
+
+  .tower-anchor-callout__label--desktop {
+    display: none;
+  }
+
+  .tower-anchor-callout__label--touch {
+    display: inline;
+  }
+}
+
 .tower-band:focus-visible .tower-band__polygon {
   opacity: 0.85;
   stroke: rgba(242, 236, 225, 0.52);
@@ -447,10 +614,26 @@
 
 .hero-editorial__hint {
   margin: 14px 0 0;
-  font-size: 0.75rem;
-  font-weight: 300;
-  letter-spacing: 0.06em;
-  color: var(--color-text-tertiary);
+  font-family: var(--font-sans);
+  font-size: 0.65625rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(242, 236, 225, 0.62);
+}
+
+.hero-editorial__hint--touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hero-editorial__hint--desktop {
+    display: none;
+  }
+
+  .hero-editorial__hint--touch {
+    display: inline;
+  }
 }
 
 .hero-editorial__readout {
@@ -508,7 +691,7 @@
   color: var(--color-text-secondary);
 }
 
-/* Whisper-thin Vertical Elevation Ruler (Desktop >1024px, z-index: 18 < 24) */
+/* Layer 2: Interactive Elevation Floor Strip (2-way linked, Desktop & Mobile, z-index: 18 < 24) */
 .elevation-ruler {
   position: absolute;
   left: 28px;
@@ -518,17 +701,34 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding-left: 14px;
-  opacity: 0.72;
+  gap: 8px;
+  opacity: 0.78;
   transition:
     opacity 580ms var(--ease-cinematic) 180ms,
     transform 620ms var(--ease-cinematic) 180ms;
 }
 
+.elevation-ruler[data-hidden='true'],
 .spatial-hero[data-chrome-visible='false'] .elevation-ruler {
   opacity: 0;
   transform: translate3d(-12px, -50%, 0);
   pointer-events: none;
+}
+
+.elevation-ruler__heading {
+  font-family: var(--font-sans);
+  font-size: 0.5625rem;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(201, 169, 110, 0.72);
+  padding-left: 4px;
+  white-space: nowrap;
+}
+
+.elevation-ruler__track {
+  position: relative;
+  padding-left: 14px;
 }
 
 .elevation-ruler:hover {
@@ -814,9 +1014,14 @@
 
 /* Responsive <= 1024px (Tablet Landscape 1024x768 & Mobile 390x844) */
 @media (max-width: 1024px) {
-  .spatial-connector,
-  .elevation-ruler {
+  .spatial-connector {
     display: none;
+  }
+
+  .elevation-ruler {
+    left: 14px;
+    top: 44%;
+    opacity: 0.88;
   }
 
   .hero-editorial {
@@ -854,15 +1059,36 @@
     letter-spacing: 0.16em;
   }
 
+  .elevation-ruler {
+    left: 8px;
+    top: 40%;
+  }
+
+  .elevation-ruler__heading {
+    font-size: 0.5rem;
+    letter-spacing: 0.14em;
+  }
+
+  .tower-anchor-callout__line {
+    width: 14px;
+  }
+
+  .tower-anchor-callout__label {
+    font-size: 0.5625rem;
+    letter-spacing: 0.16em;
+  }
+
   .hero-editorial {
     left: 18px;
     right: 18px;
-    bottom: 146px;
+    bottom: 148px;
     max-width: none;
   }
 
   .hero-editorial__hint {
-    display: none;
+    margin-top: 8px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.14em;
   }
 
   /* Center the tower shaft cleanly in portrait mobile viewports */
@@ -928,6 +1154,15 @@
     transition: opacity 160ms linear;
   }
 
+  .tower-band[data-first-hint='true'] .tower-band__polygon,
+  .tower-anchor-callout__pulse {
+    animation: none;
+  }
+
+  .tower-anchor-callout__pulse {
+    display: none;
+  }
+
   .spatial-topbar,
   .booking-bar-veil,
   .spatial-connector,
@@ -936,7 +1171,9 @@
   .hero-editorial,
   .hero-editorial__rest,
   .hero-editorial__readout,
-  .tower-intro-scrim {
+  .tower-intro-scrim,
+  .tower-anchor-callout,
+  .tower-inspect-pill {
     transition: opacity 160ms linear;
     transition-delay: 0ms;
   }
